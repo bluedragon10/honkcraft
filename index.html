@@ -1,0 +1,2435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Design, tune, play, record, and export realistic custom car horns using Web Audio synthesis." />
+  <title>Honkcraft — Custom Car Honk Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 14v-4h3.5L15 5v14l-7.5-5H4z'/%3E%3Cpath d='M18.5 9.5a4 4 0 0 1 0 5'/%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Honkcraft — Custom Car Honk Studio" />
+  <meta property="og:description" content="Design, play, record, and export custom car horns, police sirens, and ambulance sirens directly in your browser." />
+  <meta property="og:url" content="https://bluedragon10.github.io/honkcraft/" />
+  <meta name="theme-color" content="#0f1115" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('honkcraft_theme');
+        var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-full">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-5 h-5 text-[var(--primary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 14v-4h3.5L15 5v14l-7.5-5H4z" />
+            <path d="M18.5 9.5a4 4 0 0 1 0 5" />
+            <path d="M21 7a7.5 7.5 0 0 1 0 10" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-xl font-semibold tracking-tight leading-tight">Honkcraft</h1>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">
+            <span id="active-preset-label" class="font-medium text-[var(--foreground)]">Classic Sedan</span>
+            <span class="mx-1.5 opacity-50">·</span>
+            <span id="active-chord-readout" class="tabular">F4 + A4 · 349 / 440 Hz</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-theme-toggle" type="button" class="theme-toggle" aria-label="Switch color theme" title="Toggle light/dark theme">
+          <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+
+        <button id="btn-randomize" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 3h5v5" />
+            <path d="M4 20 21 3" />
+            <path d="M21 16v5h-5" />
+            <path d="M15 15l6 6" />
+            <path d="M4 4l5 5" />
+          </svg>
+          <span>Randomize</span>
+        </button>
+
+        <button id="btn-save-header" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-[var(--muted-foreground)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          <span>Save</span>
+        </button>
+
+        <button id="btn-export-wav-header" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Export WAV</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Studio Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Left Hero: Horn Pad & Visualizer -->
+      <section aria-label="Horn pad and acoustic visualizer" class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-medium text-[var(--foreground)] flex items-center gap-2">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-[var(--muted-foreground)] transition-colors"></span>
+            <span id="status-text">Ready — hold pad or Space</span>
+          </span>
+          <span id="db-readout" class="tabular text-[var(--muted-foreground)]">−∞ dB</span>
+        </div>
+
+        <!-- Tactile Steering-Wheel Boss Stage -->
+        <div class="relative flex items-center justify-center py-4 sm:py-5 overflow-hidden rounded-xl bg-[var(--background)] border border-[var(--border)]">
+          <!-- Acoustic Wave Canvas behind horn boss -->
+          <canvas id="ring-canvas" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+
+          <!-- Decorative steering spokes -->
+          <div class="relative flex items-center justify-center w-60 h-60 sm:w-64 sm:h-64">
+            <div class="wheel-spoke absolute -left-5 -right-5 h-11 rounded-full opacity-75 pointer-events-none" style="top: calc(50% - 22px);"></div>
+            <div class="wheel-spoke absolute w-12 h-28 rounded-b-2xl opacity-75 pointer-events-none" style="bottom: -14px; left: calc(50% - 24px);"></div>
+
+            <div class="horn-wheel-ring w-52 h-52 sm:w-56 sm:h-56 p-3.5 flex items-center justify-center">
+              <button
+                id="horn-pad"
+                type="button"
+                aria-label="Hold to honk"
+                aria-pressed="false"
+                class="horn-pad w-full h-full flex flex-col items-center justify-center gap-1.5"
+              >
+                <div class="horn-emblem-ring w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center">
+                  <svg id="horn-pad-icon" class="w-9 h-9 text-[var(--foreground)] transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 14.5v-5h3.5l5.5-4v13l-5.5-4H3z" />
+                    <path d="M12 10.5c1.6-.6 3.5-1 6.5-1 .8 0 1.5.7 1.5 1.5v2c0 .8-.7 1.5-1.5 1.5-3 0-4.9-.4-6.5-1" />
+                    <path d="M16.5 6.5a7 7 0 0 1 0 11" stroke-dasharray="2 2.5" />
+                  </svg>
+                </div>
+                <span class="text-xs font-semibold tracking-wider uppercase text-[var(--foreground)]">Honk</span>
+                <span id="horn-mode-hint" class="text-xs text-[var(--muted-foreground)]">Hold · Space</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Oscilloscope Bar -->
+        <div class="rounded-xl bg-[var(--background)] border border-[var(--border)] px-3 py-2 flex items-center gap-3">
+          <span class="text-xs text-[var(--muted-foreground)] shrink-0">Wave</span>
+          <canvas id="scope-canvas" class="w-full h-11 block" aria-label="Live audio waveform"></canvas>
+        </div>
+
+        <!-- Rhythm & Trigger Mode -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-[var(--foreground)]">Rhythm pattern</span>
+            <button id="btn-play-pattern" type="button" class="inline-flex items-center gap-1 text-xs font-medium text-[var(--primary)] hover:underline cursor-pointer">
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              <span id="play-pattern-label">Test pattern</span>
+            </button>
+          </div>
+          <div id="pattern-grid" class="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Honk rhythm pattern"></div>
+
+          <!-- Recorder Strip -->
+          <div id="recorder-bar" class="hidden rounded-xl bg-[var(--background)] border border-[var(--border)] p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="recorder-status" class="flex items-center gap-1.5 text-[var(--foreground)] font-medium">
+                <span id="recorder-dot" class="w-2 h-2 rounded-full bg-[var(--muted-foreground)]"></span>
+                <span>Tap Record, then honk a beat</span>
+              </span>
+              <span id="recorder-count" class="tabular text-[var(--muted-foreground)]">0 taps</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-rec-toggle" type="button" class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] hover:border-[var(--error)] transition-colors cursor-pointer">Start Recording</button>
+              <button id="btn-rec-play" type="button" disabled class="flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed">Replay</button>
+              <button id="btn-rec-clear" type="button" disabled class="py-1.5 px-2.5 rounded-lg text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Master Volume & Acoustic Environment -->
+        <div class="pt-3 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
+          <label class="space-y-1.5 block">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">Master output</span>
+              <span id="master-vol-val" class="tabular font-medium">80%</span>
+            </div>
+            <div class="h-8 flex items-center">
+              <input id="master-vol" type="range" min="0" max="100" value="80" class="studio-slider" />
+            </div>
+          </label>
+          <label class="space-y-1.5 block">
+            <div class="flex justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">Acoustic space</span>
+            </div>
+            <select id="space-select" class="w-full h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] px-2.5 text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] cursor-pointer">
+              <option value="open">Open Road (dry)</option>
+              <option value="city" selected>City Street</option>
+              <option value="garage">Parking Garage</option>
+              <option value="tunnel">Highway Tunnel</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <!-- Right Studio Console -->
+      <section aria-label="Custom horn designer" class="lg:col-span-7 flex flex-col gap-4 min-w-0">
+        <!-- Factory & Quick Presets -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold">Horn presets</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Keys 1–= · A–F · R to play</span>
+          </div>
+          <div id="preset-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- Tabbed Designer Console -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden">
+          <!-- Tab bar -->
+          <div class="flex items-center border-b border-[var(--border)] px-2 sm:px-3 gap-1 overflow-x-auto thin-scroll" role="tablist" aria-label="Designer sections">
+            <button id="tab-tones" role="tab" aria-selected="true" aria-controls="panel-tones" data-tab="tones" type="button" class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer transition-colors">
+              Tone Voices
+            </button>
+            <button id="tab-shape" role="tab" aria-selected="false" aria-controls="panel-shape" data-tab="shape" type="button" class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition-colors">
+              Bell &amp; Character
+            </button>
+            <button id="tab-library" role="tab" aria-selected="false" aria-controls="panel-library" data-tab="library" type="button" class="tab-btn whitespace-nowrap px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition-colors">
+              Saved &amp; Export
+              <span id="saved-count-badge" class="ml-1 px-1.5 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-xs tabular text-[var(--muted-foreground)]">0</span>
+            </button>
+          </div>
+
+          <!-- Panel: Tones -->
+          <div id="panel-tones" role="tabpanel" aria-labelledby="tab-tones" class="p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-[var(--muted-foreground)]">Quick harmony from Horn A</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-interval="unison" type="button" class="interval-btn px-2 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Unison</button>
+                <button data-interval="min3" type="button" class="interval-btn px-2 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Euro m3</button>
+                <button data-interval="maj3" type="button" class="interval-btn px-2 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Sedan M3</button>
+                <button data-interval="fifth" type="button" class="interval-btn px-2 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Power 5th</button>
+                <button data-interval="train" type="button" class="interval-btn px-2 py-1 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Train 3-Chord</button>
+              </div>
+            </div>
+
+            <div id="voices-container" class="space-y-3"></div>
+          </div>
+
+          <!-- Panel: Shape -->
+          <div id="panel-shape" role="tabpanel" aria-labelledby="tab-shape" class="hidden p-4 sm:p-5 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium">Horn grit (drive)</span>
+                  <span id="val-drive" class="tabular text-[var(--muted-foreground)]">32%</span>
+                </div>
+                <input id="ctrl-drive" type="range" min="0" max="100" value="32" class="studio-slider" />
+                <span class="block text-xs text-[var(--muted-foreground)]">Diaphragm buzz &amp; metallic bite</span>
+              </label>
+
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium">Bell brightness</span>
+                  <span id="val-cutoff" class="tabular text-[var(--muted-foreground)]">2450 Hz</span>
+                </div>
+                <input id="ctrl-cutoff" type="range" min="400" max="6500" step="10" value="2450" class="studio-slider" />
+                <span class="block text-xs text-[var(--muted-foreground)]">Lowpass flare cutoff</span>
+              </label>
+
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium">Bell resonance</span>
+                  <span id="val-resonance" class="tabular text-[var(--muted-foreground)]">2.8</span>
+                </div>
+                <input id="ctrl-resonance" type="range" min="0.5" max="9" step="0.1" value="2.8" class="studio-slider" />
+                <span class="block text-xs text-[var(--muted-foreground)]">Midrange nasal honk peak</span>
+              </label>
+
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium">Reverb mix</span>
+                  <span id="val-reverb" class="tabular text-[var(--muted-foreground)]">22%</span>
+                </div>
+                <input id="ctrl-reverb" type="range" min="0" max="100" value="22" class="studio-slider" />
+                <span class="block text-xs text-[var(--muted-foreground)]">Wet reflection in chosen space</span>
+              </label>
+
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium">Air spool-up (attack)</span>
+                  <span id="val-attack" class="tabular text-[var(--muted-foreground)]">18 ms</span>
+                </div>
+                <input id="ctrl-attack" type="range" min="5" max="260" value="18" class="studio-slider" />
+              </label>
+
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium">Valve tail (release)</span>
+                  <span id="val-release" class="tabular text-[var(--muted-foreground)]">55 ms</span>
+                </div>
+                <input id="ctrl-release" type="range" min="20" max="1400" value="55" class="studio-slider" />
+              </label>
+
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium">Flutter / wobble rate</span>
+                  <span id="val-modRate" class="tabular text-[var(--muted-foreground)]">0 Hz</span>
+                </div>
+                <input id="ctrl-modRate" type="range" min="0" max="32" step="0.5" value="0" class="studio-slider" />
+              </label>
+
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium">Flutter depth</span>
+                  <span id="val-modDepth" class="tabular text-[var(--muted-foreground)]">0%</span>
+                </div>
+                <input id="ctrl-modDepth" type="range" min="0" max="100" value="0" class="studio-slider" />
+              </label>
+            </div>
+
+            <!-- Pitch Sweep / Siren Mode -->
+            <div class="pt-4 border-t border-[var(--border)] space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-semibold">Sweep &amp; siren mode</p>
+                  <p id="siren-mode-desc" class="text-xs text-[var(--muted-foreground)]">Standard fixed-pitch horn with subtle air sag on release</p>
+                </div>
+              </div>
+              <div id="siren-mode-group" class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Sweep and siren mode"></div>
+            </div>
+
+            <!-- Custom Audio Clip Layer -->
+            <div class="pt-4 border-t border-[var(--border)] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p class="text-xs font-semibold">Custom audio sample layer</p>
+                  <p id="sample-file-status" class="text-xs text-[var(--muted-foreground)]">Optional — upload a short WAV, MP3, or OGG clip to honk</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer transition-colors">
+                    Choose clip
+                    <input id="sample-upload" type="file" accept="audio/*" class="sr-only" />
+                  </label>
+                  <button id="btn-sample-clear" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] bg-[var(--background)] border border-[var(--border)] cursor-pointer">Remove</button>
+                </div>
+              </div>
+              <div id="sample-controls" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3 items-center pt-1">
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                  <input id="ctrl-sample-only" type="checkbox" class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+                  <span>Replace synth voices</span>
+                </label>
+                <label class="space-y-1 block">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-[var(--muted-foreground)]">Sample gain</span>
+                    <span id="val-sample-gain" class="tabular">100%</span>
+                  </div>
+                  <input id="ctrl-sample-gain" type="range" min="0" max="150" value="100" class="studio-slider" />
+                </label>
+                <label class="space-y-1 block">
+                  <div class="flex justify-between text-xs">
+                    <span class="text-[var(--muted-foreground)]">Playback speed</span>
+                    <span id="val-sample-rate" class="tabular">1.00×</span>
+                  </div>
+                  <input id="ctrl-sample-rate" type="range" min="0.5" max="2" step="0.05" value="1" class="studio-slider" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel: Library & Export -->
+          <div id="panel-library" role="tabpanel" aria-labelledby="tab-library" class="hidden p-4 sm:p-5 space-y-5">
+            <!-- Save form -->
+            <form id="save-form" class="flex flex-wrap gap-2">
+              <input
+                id="save-name-input"
+                type="text"
+                maxlength="28"
+                placeholder="Name your custom horn (e.g. Sunday Cruise)"
+                class="flex-1 min-w-[200px] rounded-lg bg-[var(--background)] border border-[var(--border)] px-3 py-2 text-xs text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]"
+              />
+              <button type="submit" class="px-4 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer transition-opacity">
+                Save to garage
+              </button>
+            </form>
+
+            <!-- Saved list -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <h3 class="font-semibold">Your saved horns</h3>
+                <span class="text-[var(--muted-foreground)]">Stored locally in browser</span>
+              </div>
+              <div id="saved-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Export WAV Options -->
+            <div class="pt-4 border-t border-[var(--border)] space-y-3">
+              <h3 class="text-xs font-semibold">Download as WAV audio (44.1 kHz, 16-bit)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button id="btn-export-single" type="button" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-left cursor-pointer transition-colors">
+                  <div>
+                    <p class="text-xs font-semibold">Single horn blast</p>
+                    <p id="export-single-desc" class="text-xs text-[var(--muted-foreground)]">Clean 0.85 s hold with tail</p>
+                  </div>
+                  <span class="text-xs font-medium text-[var(--primary)]">WAV</span>
+                </button>
+                <button id="btn-export-pattern" type="button" class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-left cursor-pointer transition-colors">
+                  <div>
+                    <p class="text-xs font-semibold">Active rhythm pattern</p>
+                    <p id="export-pattern-desc" class="text-xs text-[var(--muted-foreground)]">Exports selected cadence</p>
+                  </div>
+                  <span class="text-xs font-medium text-[var(--primary)]">WAV</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Share JSON -->
+            <div class="pt-4 border-t border-[var(--border)] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-semibold">Preset JSON code</h3>
+                <div class="flex items-center gap-2">
+                  <button id="btn-copy-json" type="button" class="text-xs font-medium text-[var(--primary)] hover:underline cursor-pointer">Copy JSON</button>
+                  <button id="btn-import-json" type="button" class="text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Load pasted JSON</button>
+                </div>
+              </div>
+              <textarea
+                id="json-box"
+                rows="3"
+                spellcheck="false"
+                aria-label="Preset JSON data"
+                class="w-full rounded-lg bg-[var(--background)] border border-[var(--border)] p-2.5 font-mono text-xs text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)] thin-scroll"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // --- Constants & Data ---
+      const STORAGE_KEY = 'honkcraft_saved_horns_v1';
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const SPACE_LABELS = {
+        open: 'Open Road',
+        city: 'City Street',
+        garage: 'Parking Garage',
+        tunnel: 'Highway Tunnel',
+      };
+
+      const FACTORY_PRESETS = [
+        {
+          id: 'sedan',
+          name: 'Classic Sedan',
+          tagline: 'Dual-tone F/A',
+          drive: 34,
+          cutoff: 2450,
+          resonance: 2.8,
+          reverb: 22,
+          attack: 18,
+          release: 55,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 349, wave: 'brass', detune: -4, level: 0.9 },
+            { enabled: true, freq: 440, wave: 'brass', detune: 5, level: 0.85 },
+            { enabled: false, freq: 523, wave: 'sawtooth', detune: 0, level: 0.5 },
+          ],
+        },
+        {
+          id: 'euro',
+          name: 'Euro Coupe',
+          tagline: 'Sharp snail horn',
+          drive: 42,
+          cutoff: 3100,
+          resonance: 3.9,
+          reverb: 18,
+          attack: 12,
+          release: 42,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 410, wave: 'brass', detune: -5, level: 0.9 },
+            { enabled: true, freq: 510, wave: 'pulse', detune: 6, level: 0.8 },
+            { enabled: false, freq: 615, wave: 'brass', detune: 0, level: 0.45 },
+          ],
+        },
+        {
+          id: 'semi',
+          name: 'Semi Air Horn',
+          tagline: 'Deep highway rig',
+          drive: 58,
+          cutoff: 1650,
+          resonance: 2.5,
+          reverb: 42,
+          attack: 68,
+          release: 155,
+          modRate: 11,
+          modDepth: 10,
+          aooga: false,
+          space: 'open',
+          voices: [
+            { enabled: true, freq: 138, wave: 'brass', detune: -6, level: 1.0 },
+            { enabled: true, freq: 168, wave: 'sawtooth', detune: 5, level: 0.9 },
+            { enabled: true, freq: 206, wave: 'brass', detune: 2, level: 0.65 },
+          ],
+        },
+        {
+          id: 'train',
+          name: 'Freight Train',
+          tagline: '3-chime K3LA',
+          drive: 64,
+          cutoff: 2150,
+          resonance: 3.4,
+          reverb: 56,
+          attack: 88,
+          release: 240,
+          modRate: 9,
+          modDepth: 12,
+          aooga: false,
+          space: 'tunnel',
+          voices: [
+            { enabled: true, freq: 311, wave: 'brass', detune: -4, level: 0.95 },
+            { enabled: true, freq: 370, wave: 'sawtooth', detune: 5, level: 0.88 },
+            { enabled: true, freq: 466, wave: 'brass', detune: 3, level: 0.82 },
+          ],
+        },
+        {
+          id: 'aooga',
+          name: 'Vintage Aooga',
+          tagline: '1920s klaxon',
+          drive: 62,
+          cutoff: 2650,
+          resonance: 4.8,
+          reverb: 28,
+          attack: 30,
+          release: 380,
+          modRate: 24,
+          modDepth: 55,
+          aooga: true,
+          space: 'garage',
+          voices: [
+            { enabled: true, freq: 590, wave: 'pulse', detune: 0, level: 1.0 },
+            { enabled: true, freq: 295, wave: 'square', detune: 14, level: 0.35 },
+            { enabled: false, freq: 885, wave: 'sawtooth', detune: 0, level: 0.2 },
+          ],
+        },
+        {
+          id: 'friendly',
+          name: 'Friendly Toot',
+          tagline: 'Warm courtesy tap',
+          drive: 14,
+          cutoff: 1700,
+          resonance: 1.6,
+          reverb: 16,
+          attack: 22,
+          release: 65,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 392, wave: 'triangle', detune: -3, level: 0.85 },
+            { enabled: true, freq: 494, wave: 'brass', detune: 3, level: 0.42 },
+            { enabled: false, freq: 587, wave: 'triangle', detune: 0, level: 0.3 },
+          ],
+        },
+        {
+          id: 'scooter',
+          name: 'City Scooter',
+          tagline: 'Zippy single reed',
+          drive: 46,
+          cutoff: 3800,
+          resonance: 5.2,
+          reverb: 14,
+          attack: 9,
+          release: 32,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 645, wave: 'pulse', detune: 0, level: 0.92 },
+            { enabled: false, freq: 775, wave: 'square', detune: 0, level: 0.25 },
+            { enabled: false, freq: 920, wave: 'sawtooth', detune: 0, level: 0.2 },
+          ],
+        },
+        {
+          id: 'ev',
+          name: 'Cyber EV Chime',
+          tagline: 'Harmonic pulse',
+          drive: 8,
+          cutoff: 3400,
+          resonance: 1.4,
+          reverb: 48,
+          attack: 45,
+          release: 210,
+          modRate: 5.5,
+          modDepth: 16,
+          aooga: false,
+          space: 'garage',
+          voices: [
+            { enabled: true, freq: 294, wave: 'triangle', detune: -3, level: 0.88 },
+            { enabled: true, freq: 440, wave: 'triangle', detune: 2, level: 0.65 },
+            { enabled: true, freq: 659, wave: 'brass', detune: 4, level: 0.24 },
+          ],
+        },
+        {
+          id: 'police-air',
+          name: 'Police Air Horn',
+          tagline: 'Whelen cruiser tap',
+          drive: 66,
+          cutoff: 2550,
+          resonance: 3.7,
+          reverb: 26,
+          attack: 14,
+          release: 95,
+          modRate: 18,
+          modDepth: 16,
+          aooga: false,
+          sirenMode: 'none',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 185, wave: 'brass', detune: -5, level: 0.96 },
+            { enabled: true, freq: 230, wave: 'sawtooth', detune: 6, level: 0.88 },
+            { enabled: true, freq: 370, wave: 'pulse', detune: 2, level: 0.62 },
+          ],
+        },
+        {
+          id: 'police-wail',
+          name: 'Wail Siren',
+          tagline: 'Patrol sweep',
+          drive: 42,
+          cutoff: 3200,
+          resonance: 3.6,
+          reverb: 38,
+          attack: 22,
+          release: 240,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          sirenMode: 'wail',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 620, wave: 'brass', detune: 0, level: 0.94 },
+            { enabled: true, freq: 620, wave: 'sawtooth', detune: 7, level: 0.36 },
+            { enabled: false, freq: 930, wave: 'triangle', detune: 0, level: 0.2 },
+          ],
+        },
+        {
+          id: 'police-yelp',
+          name: 'Yelp Siren',
+          tagline: 'Fast pursuit yelp',
+          drive: 50,
+          cutoff: 3650,
+          resonance: 4.1,
+          reverb: 30,
+          attack: 12,
+          release: 150,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          sirenMode: 'yelp',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 660, wave: 'pulse', detune: 0, level: 0.92 },
+            { enabled: true, freq: 660, wave: 'sawtooth', detune: 5, level: 0.42 },
+            { enabled: false, freq: 990, wave: 'brass', detune: 0, level: 0.2 },
+          ],
+        },
+        {
+          id: 'police-hilo',
+          name: 'Hi-Lo Siren',
+          tagline: 'Euro two-tone',
+          drive: 36,
+          cutoff: 3050,
+          resonance: 3.2,
+          reverb: 34,
+          attack: 14,
+          release: 110,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          sirenMode: 'hilo',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 659, wave: 'brass', detune: -3, level: 0.92 },
+            { enabled: true, freq: 659, wave: 'pulse', detune: 4, level: 0.45 },
+            { enabled: false, freq: 880, wave: 'triangle', detune: 0, level: 0.2 },
+          ],
+        },
+        {
+          id: 'ambulance-air',
+          name: 'EMS Air Horn',
+          tagline: 'Grover twin-bell',
+          drive: 60,
+          cutoff: 2100,
+          resonance: 3.1,
+          reverb: 30,
+          attack: 28,
+          release: 135,
+          modRate: 13,
+          modDepth: 11,
+          aooga: false,
+          sirenMode: 'none',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 158, wave: 'brass', detune: -5, level: 0.98 },
+            { enabled: true, freq: 198, wave: 'sawtooth', detune: 5, level: 0.90 },
+            { enabled: true, freq: 316, wave: 'brass', detune: 2, level: 0.64 },
+          ],
+        },
+        {
+          id: 'ambulance-phaser',
+          name: 'Phaser Siren',
+          tagline: 'EMS rapid warble',
+          drive: 48,
+          cutoff: 3800,
+          resonance: 4.3,
+          reverb: 28,
+          attack: 10,
+          release: 140,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          sirenMode: 'phaser',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 690, wave: 'pulse', detune: 0, level: 0.94 },
+            { enabled: true, freq: 690, wave: 'sawtooth', detune: 6, level: 0.40 },
+            { enabled: false, freq: 1035, wave: 'brass', detune: 0, level: 0.2 },
+          ],
+        },
+        {
+          id: 'ambulance-q',
+          name: 'Q-Siren (Mech)',
+          tagline: 'Spool-up & howl',
+          drive: 54,
+          cutoff: 2950,
+          resonance: 4.0,
+          reverb: 46,
+          attack: 95,
+          release: 1150,
+          modRate: 16,
+          modDepth: 14,
+          aooga: false,
+          sirenMode: 'qsiren',
+          space: 'open',
+          voices: [
+            { enabled: true, freq: 780, wave: 'brass', detune: -4, level: 0.94 },
+            { enabled: true, freq: 390, wave: 'sawtooth', detune: 5, level: 0.48 },
+            { enabled: true, freq: 1040, wave: 'triangle', detune: 3, level: 0.26 },
+          ],
+        },
+        {
+          id: 'ambulance-martin',
+          name: 'Martin-Horn',
+          tagline: 'Euro EMS two-tone',
+          drive: 32,
+          cutoff: 2650,
+          resonance: 3.1,
+          reverb: 36,
+          attack: 20,
+          release: 145,
+          modRate: 0,
+          modDepth: 0,
+          aooga: false,
+          sirenMode: 'martin',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 440, wave: 'brass', detune: -3, level: 0.94 },
+            { enabled: true, freq: 440, wave: 'sawtooth', detune: 6, level: 0.36 },
+            { enabled: true, freq: 880, wave: 'triangle', detune: 2, level: 0.22 },
+          ],
+        },
+      ];
+
+      const PRESET_HOTKEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '−', '=', 'A', 'S', 'D', 'F'];
+
+      const SIREN_MODES = [
+        { id: 'none', label: 'Standard', desc: 'Fixed-pitch horn with subtle air sag on release' },
+        { id: 'aooga', label: 'Aooga', desc: 'Vintage klaxon motor spin-up and coast-down' },
+        { id: 'wail', label: 'Wail', desc: 'Slow rising and falling police cruiser siren (2.8 s cycle)' },
+        { id: 'yelp', label: 'Yelp', desc: 'Fast rapid-sweep pursuit siren (0.34 s cycle)' },
+        { id: 'hilo', label: 'Hi-Lo', desc: 'Alternating European two-tone police siren (0.42 s step)' },
+        { id: 'chirp', label: 'Whoop', desc: 'Quick upward cruiser warning chirp sweep' },
+        { id: 'phaser', label: 'Phaser', desc: 'Ultra-fast EMS intersection priority warble (0.10 s cycle)' },
+        { id: 'qsiren', label: 'Q-Siren', desc: 'Mechanical ambulance/fire siren with long spool-up and coast-down' },
+        { id: 'martin', label: 'Martin-Horn', desc: 'Classic Euro EMS two-tone brass horn (A4 ↔ D5, 0.58 s step)' },
+      ];
+
+      // [startSec, durationSec, semitoneOffset, optionalOverrideMode]
+      const PATTERNS = [
+        { id: 'hold', label: 'Hold', events: null },
+        {
+          id: 'double',
+          label: 'Double Tap',
+          events: [
+            [0.0, 0.11, 0],
+            [0.2, 0.11, 0],
+          ],
+        },
+        {
+          id: 'alert',
+          label: 'Long Blast',
+          events: [[0.0, 0.85, 0]],
+        },
+        {
+          id: 'haircut',
+          label: 'Haircut',
+          events: [
+            [0.0, 0.14, 0],
+            [0.25, 0.08, 0],
+            [0.37, 0.08, 0],
+            [0.49, 0.16, 0],
+            [0.72, 0.18, 0],
+            [1.14, 0.14, 0],
+            [1.36, 0.24, 0],
+          ],
+        },
+        {
+          id: 'cucaracha',
+          label: 'Cucaracha',
+          events: [
+            [0.0, 0.11, 0],
+            [0.14, 0.11, 0],
+            [0.28, 0.11, 0],
+            [0.42, 0.27, 5],
+            [0.74, 0.20, 9],
+            [1.04, 0.11, 0],
+            [1.18, 0.11, 0],
+            [1.32, 0.11, 0],
+            [1.46, 0.27, 5],
+            [1.78, 0.28, 9],
+            [2.16, 0.11, 5],
+            [2.30, 0.11, 5],
+            [2.44, 0.11, 4],
+            [2.58, 0.11, 4],
+            [2.72, 0.11, 2],
+            [2.86, 0.11, 2],
+            [3.00, 0.34, 0],
+          ],
+        },
+        {
+          id: 'sos',
+          label: 'SOS',
+          events: [
+            [0.0, 0.09, 0], [0.16, 0.09, 0], [0.32, 0.09, 0],
+            [0.54, 0.27, 0], [0.89, 0.27, 0], [1.24, 0.27, 0],
+            [1.64, 0.09, 0], [1.80, 0.09, 0], [1.96, 0.09, 0],
+          ],
+        },
+        {
+          id: 'whoop',
+          label: 'Cop Whoop',
+          events: [
+            [0.0, 0.16, 0, 'chirp'],
+            [0.25, 0.18, 0, 'chirp'],
+          ],
+        },
+        {
+          id: 'siren',
+          label: 'Siren Cycle',
+          events: [[0.0, 2.8, 0]],
+        },
+        {
+          id: 'record',
+          label: 'Custom Rec',
+          events: null,
+        },
+      ];
+
+      const WAVE_OPTIONS = [
+        { id: 'brass', label: 'Brass' },
+        { id: 'sawtooth', label: 'Saw' },
+        { id: 'pulse', label: 'Pulse' },
+        { id: 'square', label: 'Square' },
+        { id: 'triangle', label: 'Tri' },
+      ];
+
+      // --- State ---
+      const clone = (v) => JSON.parse(JSON.stringify(v));
+      let state = {
+        activePresetId: 'sedan',
+        preset: clone(FACTORY_PRESETS[0]),
+        patternId: 'hold',
+        masterVol: 0.8,
+        sampleOnly: false,
+        sampleGain: 1.0,
+        sampleRate: 1.0,
+        sampleName: '',
+        savedHorns: loadSavedHorns(),
+        recordedEvents: [], // [[startSec, durSec, 0], ...]
+        isRecording: false,
+        recordStartTime: 0,
+        recordHoldStart: null,
+      };
+
+      // --- Audio Context & Graph ---
+      let audioCtx = null;
+      let masterGain = null;
+      let analyser = null;
+      let limiter = null;
+      let activeSampleBuffer = null;
+      let activeManualHandle = null;
+      let patternTimers = [];
+      let activeBlastCount = 0;
+      let periodicWaves = new Map();
+      let impulseCache = new Map();
+      let pulseRipples = [];
+
+      function getPeriodicWave(ctx, type) {
+        const key = `${ctx === audioCtx ? 'live' : 'off'}_${type}`;
+        if (periodicWaves.has(key) && ctx === audioCtx) return periodicWaves.get(key);
+
+        if (type === 'brass') {
+          // Real automotive reed/snail diaphragm harmonic profile
+          const n = 22;
+          const real = new Float32Array(n);
+          const imag = new Float32Array(n);
+          const weights = [
+            0, 1.0, 0.88, 0.96, 0.72, 0.82, 0.48, 0.56, 0.34, 0.38,
+            0.22, 0.25, 0.16, 0.14, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.015
+          ];
+          for (let i = 1; i < n; i++) imag[i] = weights[i];
+          const wave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+          if (ctx === audioCtx) periodicWaves.set(key, wave);
+          return wave;
+        }
+
+        if (type === 'pulse') {
+          // 26% duty-cycle hollow horn pulse wave
+          const duty = 0.26;
+          const n = 24;
+          const real = new Float32Array(n);
+          const imag = new Float32Array(n);
+          for (let i = 1; i < n; i++) {
+            imag[i] = (2 / (i * Math.PI)) * Math.sin(i * Math.PI * duty);
+          }
+          const wave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+          if (ctx === audioCtx) periodicWaves.set(key, wave);
+          return wave;
+        }
+        return null;
+      }
+
+      function makeDriveCurve(amountPct) {
+        const k = (amountPct / 100) * 65 + 0.01;
+        const samples = 512;
+        const curve = new Float32Array(samples);
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / samples - 1;
+          // Slight asymmetry produces realistic metallic even harmonics
+          const shaped = Math.tanh((x + 0.08 * x * x * (amountPct / 100)) * (1 + k * 0.12));
+          curve[i] = shaped / Math.tanh(1 + k * 0.12);
+        }
+        return curve;
+      }
+
+      function getImpulseBuffer(ctx, space) {
+        const cacheKey = `${space}_${ctx.sampleRate}`;
+        if (ctx === audioCtx && impulseCache.has(cacheKey)) {
+          return impulseCache.get(cacheKey);
+        }
+        const specs = {
+          open: { dur: 0.35, decay: 5.5, preDelay: 0.015, brightness: 0.55 },
+          city: { dur: 0.72, decay: 3.6, preDelay: 0.028, brightness: 0.65 },
+          garage: { dur: 1.45, decay: 2.3, preDelay: 0.022, brightness: 0.85 },
+          tunnel: { dur: 2.6, decay: 1.55, preDelay: 0.055, brightness: 0.72 },
+        };
+        const cfg = specs[space] || specs.city;
+        const length = Math.floor(ctx.sampleRate * cfg.dur);
+        const buf = ctx.createBuffer(2, length, ctx.sampleRate);
+        const preSamples = Math.floor(ctx.sampleRate * cfg.preDelay);
+
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          let lp = 0;
+          // Deterministic-ish pseudo-random reflections so export matches live nicely
+          let seed = ch === 0 ? 1337 : 7331;
+          const rand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 1073741823.5 - 1;
+          };
+          for (let i = preSamples; i < length; i++) {
+            const t = (i - preSamples) / (length - preSamples);
+            const env = Math.pow(1 - t, cfg.decay);
+            const raw = rand();
+            lp = lp + cfg.brightness * (raw - lp);
+            data[i] = lp * env * 0.65;
+          }
+          // Subtle discrete early reflection slap
+          const slap1 = Math.min(length - 1, Math.floor(ctx.sampleRate * (cfg.preDelay + 0.032 + ch * 0.008)));
+          const slap2 = Math.min(length - 1, Math.floor(ctx.sampleRate * (cfg.preDelay + 0.085 - ch * 0.011)));
+          data[slap1] += 0.35;
+          data[slap2] += 0.22;
+        }
+        if (ctx === audioCtx) impulseCache.set(cacheKey, buf);
+        return buf;
+      }
+
+      function ensureLiveAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          limiter = audioCtx.createDynamicsCompressor();
+          limiter.threshold.value = -8;
+          limiter.knee.value = 12;
+          limiter.ratio.value = 10;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.14;
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = state.masterVol;
+
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          analyser.smoothingTimeConstant = 0.72;
+
+          masterGain.connect(limiter);
+          limiter.connect(analyser);
+          analyser.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function getSirenMode(preset) {
+        if (preset && typeof preset.sirenMode === 'string') return preset.sirenMode;
+        return preset && preset.aooga ? 'aooga' : 'none';
+      }
+
+      function isPolicePreset(preset) {
+        const mode = getSirenMode(preset);
+        return (preset && String(preset.id || '').startsWith('police-')) ||
+          ['wail', 'yelp', 'hilo', 'chirp'].includes(mode);
+      }
+
+      function isAmbulancePreset(preset) {
+        const mode = getSirenMode(preset);
+        return (preset && String(preset.id || '').startsWith('ambulance-')) ||
+          ['phaser', 'qsiren', 'martin'].includes(mode);
+      }
+
+      function sirenFreqAt(mode, baseHz, elapsed) {
+        if (mode === 'wail') {
+          const half = 1.4;
+          const phase = elapsed % (half * 2);
+          const frac = phase <= half ? phase / half : 2 - phase / half;
+          return baseHz * (0.68 + 0.94 * frac);
+        }
+        if (mode === 'yelp') {
+          const half = 0.17;
+          const phase = elapsed % (half * 2);
+          const frac = phase <= half ? phase / half : 2 - phase / half;
+          return baseHz * (0.72 + 0.96 * frac);
+        }
+        if (mode === 'phaser') {
+          const half = 0.048;
+          const phase = elapsed % (half * 2);
+          const frac = phase <= half ? phase / half : 2 - phase / half;
+          return baseHz * (0.74 + 0.98 * frac);
+        }
+        if (mode === 'hilo') {
+          const step = Math.floor(elapsed / 0.42) % 2;
+          return step === 0 ? baseHz : baseHz * 1.3333;
+        }
+        if (mode === 'martin') {
+          const step = Math.floor(elapsed / 0.58) % 2;
+          return step === 0 ? baseHz : baseHz * 1.3348;
+        }
+        if (mode === 'qsiren') {
+          if (elapsed < 1.35) {
+            return baseHz * (0.28 + 0.72 * (elapsed / 1.35));
+          }
+          const drift = Math.sin((elapsed - 1.35) * 1.6) * 0.04;
+          return baseHz * (1.0 + drift);
+        }
+        if (mode === 'chirp') {
+          const frac = Math.min(1, elapsed / 0.15);
+          return baseHz * (0.50 + 0.88 * frac);
+        }
+        if (mode === 'aooga') {
+          const frac = Math.min(1, elapsed / 0.22);
+          return baseHz * (0.38 + 0.62 * frac);
+        }
+        return baseHz;
+      }
+
+      function scheduleSirenPitch(param, mode, baseHz, startTime, totalSpan, attack) {
+        if (mode === 'wail' || mode === 'yelp' || mode === 'phaser') {
+          const half = mode === 'wail' ? 1.4 : mode === 'yelp' ? 0.17 : 0.048;
+          const low = baseHz * (mode === 'wail' ? 0.68 : mode === 'yelp' ? 0.72 : 0.74);
+          const high = baseHz * (mode === 'wail' ? 1.62 : mode === 'yelp' ? 1.68 : 1.72);
+          param.setValueAtTime(low, startTime);
+          let t = 0;
+          let goingUp = true;
+          while (t < totalSpan) {
+            t += half;
+            param.exponentialRampToValueAtTime(goingUp ? high : low, startTime + t);
+            goingUp = !goingUp;
+          }
+        } else if (mode === 'hilo' || mode === 'martin') {
+          const stepDur = mode === 'hilo' ? 0.42 : 0.58;
+          const glide = mode === 'hilo' ? 0.014 : 0.022;
+          const high = baseHz * (mode === 'hilo' ? 1.3333 : 1.3348);
+          param.setValueAtTime(baseHz, startTime);
+          let t = stepDur;
+          let hi = true;
+          while (t < totalSpan) {
+            param.setValueAtTime(hi ? baseHz : high, startTime + t);
+            param.exponentialRampToValueAtTime(hi ? high : baseHz, startTime + t + glide);
+            hi = !hi;
+            t += stepDur;
+          }
+        } else if (mode === 'qsiren') {
+          // Dramatic Federal Signal Q2B mechanical spool-up and howling plateau
+          param.setValueAtTime(Math.max(55, baseHz * 0.28), startTime);
+          param.exponentialRampToValueAtTime(baseHz, startTime + 1.35);
+          let t = 1.35;
+          let up = true;
+          while (t < totalSpan) {
+            t += 1.4;
+            param.exponentialRampToValueAtTime(baseHz * (up ? 1.04 : 0.96), startTime + t);
+            up = !up;
+          }
+        } else if (mode === 'chirp') {
+          param.setValueAtTime(Math.max(55, baseHz * 0.50), startTime);
+          param.exponentialRampToValueAtTime(baseHz * 1.38, startTime + 0.15);
+          param.exponentialRampToValueAtTime(baseHz * 1.15, startTime + Math.max(0.19, totalSpan));
+        } else if (mode === 'aooga') {
+          param.setValueAtTime(Math.max(55, baseHz * 0.38), startTime);
+          param.exponentialRampToValueAtTime(baseHz * 1.06, startTime + 0.19);
+          param.exponentialRampToValueAtTime(baseHz, startTime + 0.28);
+        } else {
+          // Subtle pneumatic pitch punch on initial air hit
+          param.setValueAtTime(baseHz * 1.028, startTime);
+          param.exponentialRampToValueAtTime(baseHz, startTime + Math.min(0.055, attack + 0.02));
+        }
+      }
+
+      // Unified voice builder — works identically for live AudioContext AND OfflineAudioContext WAV export!
+      function createHornChain(ctx, dest, preset, startTime, semitoneOffset = 0, fixedDuration = null, sampleBuf = null, overrideMode = null) {
+        const mode = overrideMode || getSirenMode(preset);
+        const ratio = Math.pow(2, semitoneOffset / 12);
+        const attack = Math.max(0.004, preset.attack / 1000);
+        const release = Math.max(0.018, preset.release / 1000);
+
+        const voiceBus = ctx.createGain();
+        voiceBus.gain.setValueAtTime(0.0001, startTime);
+
+        // Waveshaper saturation (diaphragm buzz)
+        const shaper = ctx.createWaveShaper();
+        shaper.curve = makeDriveCurve(preset.drive);
+        shaper.oversample = '2x';
+
+        // Bell formant filter + lowpass horn flare
+        const bellPeak = ctx.createBiquadFilter();
+        bellPeak.type = 'peaking';
+        bellPeak.frequency.value = Math.min(2600, Math.max(520, preset.cutoff * 0.56));
+        bellPeak.Q.value = 1.6 + preset.resonance * 0.35;
+        bellPeak.gain.value = Math.min(11, preset.resonance * 1.45);
+
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = 'lowpass';
+        lowpass.frequency.value = preset.cutoff;
+        lowpass.Q.value = Math.max(0.6, preset.resonance * 0.7);
+
+        // Dry / Wet acoustic space
+        const dryGain = ctx.createGain();
+        const wetGain = ctx.createGain();
+        const wetAmt = (preset.reverb / 100) * 0.72;
+        dryGain.gain.value = 1 - wetAmt * 0.32;
+        wetGain.gain.value = wetAmt;
+
+        const convolver = ctx.createConvolver();
+        convolver.buffer = getImpulseBuffer(ctx, preset.space || 'city');
+
+        // Tremolo / flutter LFO
+        let lfo = null;
+        let lfoGain = null;
+        const modTarget = ctx.createGain();
+        modTarget.gain.value = 1;
+
+        if (preset.modRate > 0 && preset.modDepth > 0) {
+          lfo = ctx.createOscillator();
+          lfo.type = 'sine';
+          lfo.frequency.value = preset.modRate;
+          lfoGain = ctx.createGain();
+          lfoGain.gain.value = (preset.modDepth / 100) * 0.45;
+          lfo.connect(lfoGain);
+          lfoGain.connect(modTarget.gain);
+          lfo.start(startTime);
+        }
+
+        // Routing
+        voiceBus.connect(shaper);
+        shaper.connect(bellPeak);
+        bellPeak.connect(lowpass);
+        lowpass.connect(modTarget);
+
+        modTarget.connect(dryGain);
+        dryGain.connect(dest);
+        modTarget.connect(convolver);
+        convolver.connect(wetGain);
+        wetGain.connect(dest);
+
+        const oscNodes = [];
+        const enabledVoices = preset.voices.filter((v) => v.enabled);
+        const normGain = enabledVoices.length > 0 ? 0.58 / Math.sqrt(enabledVoices.length) : 0.4;
+
+        // Synthesized horn voices
+        if (!state.sampleOnly || !sampleBuf) {
+          for (const v of enabledVoices) {
+            const osc = ctx.createOscillator();
+            if (v.wave === 'brass' || v.wave === 'pulse') {
+              osc.setPeriodicWave(getPeriodicWave(ctx, v.wave));
+            } else {
+              osc.type = v.wave;
+            }
+            const baseHz = Math.max(45, v.freq * ratio);
+            const scheduleSpan = fixedDuration !== null ? fixedDuration : 16;
+            scheduleSirenPitch(osc.frequency, mode, baseHz, startTime, scheduleSpan, attack);
+            osc.detune.value = v.detune;
+
+            const vGain = ctx.createGain();
+            vGain.gain.value = v.level * normGain;
+            osc.connect(vGain);
+            vGain.connect(voiceBus);
+            osc.start(startTime);
+            oscNodes.push({ osc, baseHz });
+          }
+        }
+
+        // Optional uploaded sample layer
+        let sampleSource = null;
+        if (sampleBuf) {
+          sampleSource = ctx.createBufferSource();
+          sampleSource.buffer = sampleBuf;
+          sampleSource.playbackRate.value = Math.max(0.25, state.sampleRate * ratio);
+          sampleSource.loop = sampleBuf.duration > 0.25 && fixedDuration !== null;
+          const sGain = ctx.createGain();
+          sGain.gain.value = state.sampleGain * 0.8;
+          sampleSource.connect(sGain);
+          sGain.connect(dest);
+          sampleSource.start(startTime);
+        }
+
+        // Envelope attack — clamp effective attack when fixedDuration is very short
+        const effectiveAttack = fixedDuration !== null
+          ? Math.max(0.004, Math.min(attack, Math.max(0.012, fixedDuration * 0.65)))
+          : attack;
+        voiceBus.gain.linearRampToValueAtTime(1.0, startTime + effectiveAttack);
+
+        let stopped = false;
+        const stopAt = (t) => {
+          if (stopped) return;
+          stopped = true;
+          const when = Math.max(startTime + 0.015, t);
+          const elapsed = Math.max(0, when - startTime);
+          const holdLevel = elapsed >= effectiveAttack
+            ? 1.0
+            : Math.max(0.05, elapsed / effectiveAttack);
+
+          if (typeof voiceBus.gain.cancelAndHoldAtTime === 'function' && fixedDuration === null) {
+            voiceBus.gain.cancelAndHoldAtTime(when);
+            voiceBus.gain.exponentialRampToValueAtTime(0.0001, when + release);
+          } else if (fixedDuration !== null && elapsed >= effectiveAttack) {
+            voiceBus.gain.setValueAtTime(1.0, when);
+            voiceBus.gain.exponentialRampToValueAtTime(0.0001, when + release);
+          } else {
+            voiceBus.gain.cancelScheduledValues(when);
+            voiceBus.gain.setValueAtTime(holdLevel, when);
+            voiceBus.gain.exponentialRampToValueAtTime(0.0001, when + release);
+          }
+
+          for (const { osc, baseHz } of oscNodes) {
+            const curHz = Math.max(50, sirenFreqAt(mode, baseHz, elapsed));
+            let targetHz;
+            if (mode === 'aooga') targetHz = Math.max(55, baseHz * 0.34);
+            else if (mode === 'qsiren') targetHz = Math.max(55, curHz * 0.24);
+            else if (mode === 'wail' || mode === 'yelp' || mode === 'phaser') targetHz = Math.max(85, curHz * 0.72);
+            else if (mode === 'hilo' || mode === 'martin') targetHz = Math.max(85, curHz * 0.94);
+            else if (mode === 'chirp') targetHz = Math.max(85, curHz * 0.85);
+            else targetHz = Math.max(40, baseHz * 0.94);
+
+            if (typeof osc.frequency.cancelAndHoldAtTime === 'function' && fixedDuration === null) {
+              osc.frequency.cancelAndHoldAtTime(when);
+            } else {
+              osc.frequency.cancelScheduledValues(when);
+              osc.frequency.setValueAtTime(curHz, when);
+            }
+            osc.frequency.exponentialRampToValueAtTime(targetHz, when + release);
+            try { osc.stop(when + release + 0.05); } catch {}
+          }
+          if (lfo) {
+            try { lfo.stop(when + release + 0.05); } catch {}
+          }
+          if (sampleSource) {
+            try { sampleSource.stop(when + release + 0.04); } catch {}
+          }
+        };
+
+        if (fixedDuration !== null) {
+          stopAt(startTime + fixedDuration);
+        }
+
+        return { stopAt };
+      }
+
+      // --- Live Honk Triggers ---
+      function setHornVisualActive(active) {
+        const pad = document.getElementById('horn-pad');
+        const icon = document.getElementById('horn-pad-icon');
+        const dot = document.getElementById('status-dot');
+        const txt = document.getElementById('status-text');
+        const police = isPolicePreset(state.preset);
+        const ambulance = !police && isAmbulancePreset(state.preset);
+        pad.classList.toggle('is-active', active);
+        pad.setAttribute('aria-pressed', active ? 'true' : 'false');
+        icon.classList.toggle('text-[var(--primary)]', active);
+        icon.classList.toggle('text-[var(--foreground)]', !active);
+        dot.classList.toggle('police-beacon-dot', active && police);
+        dot.classList.toggle('ems-beacon-dot', active && ambulance);
+        if (active) {
+          dot.style.background = (police || ambulance) ? '' : 'var(--primary)';
+          txt.textContent = police ? 'Police horn active' : ambulance ? 'Ambulance horn active' : 'Honking live';
+        } else {
+          dot.style.background = 'var(--muted-foreground)';
+          txt.textContent = state.isRecording ? 'Recording — tap pad or Space' : 'Ready — hold pad or Space';
+        }
+      }
+
+      function spawnRipple() {
+        pulseRipples.push({ r: 0.34, alpha: 0.85, speed: 0.022 + Math.random() * 0.008 });
+        if (pulseRipples.length > 10) pulseRipples.shift();
+      }
+
+      function startManualHonk() {
+        if (activeManualHandle) return;
+        const ctx = ensureLiveAudio();
+        activeManualHandle = createHornChain(ctx, masterGain, state.preset, ctx.currentTime, 0, null, activeSampleBuffer);
+        activeBlastCount++;
+        setHornVisualActive(true);
+        spawnRipple();
+        if (navigator.vibrate) {
+          try { navigator.vibrate(14); } catch {}
+        }
+        if (state.isRecording) {
+          state.recordHoldStart = performance.now();
+        }
+      }
+
+      function stopManualHonk() {
+        if (!activeManualHandle) return;
+        const ctx = ensureLiveAudio();
+        activeManualHandle.stopAt(ctx.currentTime);
+        activeManualHandle = null;
+        activeBlastCount = Math.max(0, activeBlastCount - 1);
+        setHornVisualActive(activeBlastCount > 0);
+
+        if (state.isRecording && state.recordHoldStart !== null) {
+          const now = performance.now();
+          const startSec = Math.max(0, (state.recordHoldStart - state.recordStartTime) / 1000);
+          const durSec = Math.max(0.06, Math.min(2.5, (now - state.recordHoldStart) / 1000));
+          state.recordedEvents.push([Number(startSec.toFixed(3)), Number(durSec.toFixed(3)), 0]);
+          state.recordHoldStart = null;
+          updateRecorderUI();
+        }
+      }
+
+      function clearPatternTimers() {
+        for (const t of patternTimers) clearTimeout(t);
+        patternTimers = [];
+        activeBlastCount = activeManualHandle ? 1 : 0;
+        setHornVisualActive(activeBlastCount > 0);
+      }
+
+      function getActiveEvents(patternId = state.patternId) {
+        if (patternId === 'record') {
+          if (!state.recordedEvents.length) return [];
+          const offset = state.recordedEvents[0][0];
+          return state.recordedEvents.map(([s, d, semi]) => [s - offset, d, semi]);
+        }
+        const p = PATTERNS.find((x) => x.id === patternId);
+        return (p && p.events) ? p.events : [[0, 0.85, 0]];
+      }
+
+      function playPattern(patternId = state.patternId) {
+        const events = getActiveEvents(patternId);
+        if (!events.length) {
+          toast(patternId === 'record' ? 'Record a custom beat first.' : 'No notes in pattern.');
+          return;
+        }
+        clearPatternTimers();
+        const ctx = ensureLiveAudio();
+        const baseTime = ctx.currentTime + 0.025;
+
+        for (const [offset, dur, semi, overrideMode] of events) {
+          createHornChain(ctx, masterGain, state.preset, baseTime + offset, semi, dur, activeSampleBuffer, overrideMode || null);
+          patternTimers.push(setTimeout(() => {
+            activeBlastCount++;
+            setHornVisualActive(true);
+            spawnRipple();
+          }, Math.round((offset + 0.02) * 1000)));
+          patternTimers.push(setTimeout(() => {
+            activeBlastCount = Math.max(0, activeBlastCount - 1);
+            setHornVisualActive(activeBlastCount > 0);
+          }, Math.round((offset + dur + 0.03) * 1000)));
+        }
+      }
+
+      // --- Offline WAV Export ---
+      async function exportWav(mode) {
+        const sMode = getSirenMode(state.preset);
+        const singleDur = sMode === 'qsiren'
+          ? 3.4
+          : ['wail', 'yelp', 'hilo', 'phaser', 'martin'].includes(sMode) ? 2.8 : 0.85;
+        const events = mode === 'pattern' ? getActiveEvents() : [[0, singleDur, 0]];
+        if (!events.length) {
+          toast('Record a custom rhythm before exporting.');
+          return;
+        }
+        const lastEnd = events.reduce((m, [s, d]) => Math.max(m, s + d), 0);
+        const tail = Math.max(0.55, state.preset.release / 1000 + (state.preset.reverb > 0 ? 0.65 : 0.15));
+        const totalDur = Math.min(12, lastEnd + tail + 0.05);
+        const sampleRate = 44100;
+        const offline = new OfflineAudioContext(2, Math.ceil(totalDur * sampleRate), sampleRate);
+
+        const outGain = offline.createGain();
+        outGain.gain.value = Math.max(0.05, state.masterVol);
+        const offLimiter = offline.createDynamicsCompressor();
+        offLimiter.threshold.value = -8;
+        offLimiter.ratio.value = 10;
+        outGain.connect(offLimiter);
+        offLimiter.connect(offline.destination);
+
+        for (const [offset, dur, semi, overrideMode] of events) {
+          createHornChain(offline, outGain, state.preset, 0.02 + offset, semi, dur, activeSampleBuffer, overrideMode || null);
+        }
+
+        try {
+          const rendered = await offline.startRendering();
+          const wavBlob = audioBufferToWavBlob(rendered);
+          const slug = (state.preset.name || 'custom-horn')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/(^-|-$)/g, '');
+          const filename = `${slug}-${mode === 'pattern' ? state.patternId : 'blast'}.wav`;
+          const url = URL.createObjectURL(wavBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          toast(`Exported ${filename}`);
+        } catch (err) {
+          toast('Could not render WAV audio.');
+        }
+      }
+
+      function audioBufferToWavBlob(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const length = buffer.length * numCh * 2;
+        const ab = new ArrayBuffer(44 + length);
+        const view = new DataView(ab);
+        const writeStr = (off, s) => {
+          for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+        };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + length, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numCh, true);
+        view.setUint32(24, buffer.sampleRate, true);
+        view.setUint32(28, buffer.sampleRate * numCh * 2, true);
+        view.setUint16(32, numCh * 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, length, true);
+
+        const channels = Array.from({ length: numCh }, (_, c) => buffer.getChannelData(c));
+        let offset = 44;
+        for (let i = 0; i < buffer.length; i++) {
+          for (let ch = 0; ch < numCh; ch++) {
+            const sample = Math.max(-1, Math.min(1, channels[ch][i]));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+            offset += 2;
+          }
+        }
+        return new Blob([ab], { type: 'audio/wav' });
+      }
+
+      // --- Helpers ---
+      function hzToNote(hz) {
+        const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+        const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+        const octave = Math.floor(midi / 12) - 1;
+        return `${name}${octave}`;
+      }
+
+      function loadSavedHorns() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function persistSavedHorns() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedHorns));
+        } catch {}
+      }
+
+      function toast(message) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast-enter pointer-events-auto px-3.5 py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] shadow-lg text-xs font-medium text-[var(--foreground)]';
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 180ms ease';
+          setTimeout(() => el.remove(), 200);
+        }, 2400);
+      }
+
+      // --- Render UI ---
+      function renderPresets() {
+        const grid = document.getElementById('preset-grid');
+        grid.innerHTML = '';
+        FACTORY_PRESETS.forEach((p, idx) => {
+          const isActive = state.activePresetId === p.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = [
+            'group text-left p-2.5 rounded-xl border transition-all cursor-pointer flex flex-col gap-0.5',
+            isActive
+              ? 'bg-[var(--background)] border-[var(--primary)] shadow-sm'
+              : 'bg-[var(--background)] border-[var(--border)] hover:border-[var(--muted-foreground)]',
+          ].join(' ');
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-semibold truncate ${isActive ? 'text-[var(--primary)]' : 'text-[var(--foreground)]'}">${escapeHtml(p.name)}</span>
+              <span class="text-xs tabular text-[var(--muted-foreground)] opacity-70">${PRESET_HOTKEYS[idx] || ''}</span>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(p.tagline)}</span>
+          `;
+          btn.addEventListener('click', () => loadPreset(p));
+          grid.appendChild(btn);
+        });
+      }
+
+      function renderPatterns() {
+        const grid = document.getElementById('pattern-grid');
+        grid.innerHTML = '';
+        PATTERNS.forEach((p) => {
+          const active = state.patternId === p.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+          btn.className = [
+            'py-2 px-2 rounded-lg border text-xs font-medium transition-colors cursor-pointer truncate',
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+              : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]',
+          ].join(' ');
+          btn.textContent = p.id === 'record' && state.recordedEvents.length
+            ? `Custom (${state.recordedEvents.length})`
+            : p.label;
+          btn.addEventListener('click', () => {
+            state.patternId = p.id;
+            renderPatterns();
+            updatePatternUI();
+            if (p.events) playPattern(p.id);
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function updatePatternUI() {
+        const hint = document.getElementById('horn-mode-hint');
+        const recBar = document.getElementById('recorder-bar');
+        const exportDesc = document.getElementById('export-pattern-desc');
+        const exportSingleDesc = document.getElementById('export-single-desc');
+        const pat = PATTERNS.find((x) => x.id === state.patternId);
+        const sMode = getSirenMode(state.preset);
+        const isContinuousSiren = ['wail', 'yelp', 'hilo', 'phaser', 'qsiren', 'martin'].includes(sMode);
+        const sirenLenLabel = sMode === 'qsiren' ? '3.4 s' : '2.8 s';
+
+        if (exportSingleDesc) {
+          exportSingleDesc.textContent = isContinuousSiren
+            ? `Full ${sirenLenLabel} siren cycle with tail`
+            : 'Clean 0.85 s hold with tail';
+        }
+
+        if (state.patternId === 'hold') {
+          hint.textContent = 'Hold · Space';
+          recBar.classList.add('hidden');
+          exportDesc.textContent = isContinuousSiren ? `Exports ${sirenLenLabel} siren cycle` : 'Exports 0.85 s horn blast';
+        } else if (state.patternId === 'record') {
+          hint.textContent = state.isRecording ? 'Recording…' : 'Tap to record';
+          recBar.classList.remove('hidden');
+          exportDesc.textContent = `Exports your ${state.recordedEvents.length}-tap beat`;
+          updateRecorderUI();
+        } else {
+          hint.textContent = `Tap · ${pat.label}`;
+          recBar.classList.add('hidden');
+          exportDesc.textContent = `Exports ${pat.label} cadence`;
+        }
+      }
+
+      function updateRecorderUI() {
+        const countEl = document.getElementById('recorder-count');
+        const dotEl = document.getElementById('recorder-dot');
+        const statusEl = document.getElementById('recorder-status').lastElementChild;
+        const recBtn = document.getElementById('btn-rec-toggle');
+        const playBtn = document.getElementById('btn-rec-play');
+        const clearBtn = document.getElementById('btn-rec-clear');
+
+        const n = state.recordedEvents.length;
+        countEl.textContent = `${n} tap${n === 1 ? '' : 's'}`;
+        playBtn.disabled = n === 0 || state.isRecording;
+        clearBtn.disabled = n === 0;
+
+        if (state.isRecording) {
+          dotEl.className = 'w-2 h-2 rounded-full bg-[var(--error)] rec-dot';
+          statusEl.textContent = 'Recording — honk your rhythm!';
+          recBtn.textContent = 'Stop Recording';
+        } else {
+          dotEl.className = 'w-2 h-2 rounded-full bg-[var(--muted-foreground)]';
+          statusEl.textContent = n ? 'Ready to replay or export' : 'Tap Record, then honk a beat';
+          recBtn.textContent = n ? 'Record Again' : 'Start Recording';
+        }
+      }
+
+      function renderVoices() {
+        const container = document.getElementById('voices-container');
+        container.innerHTML = '';
+        const labels = ['Horn A (Lead)', 'Horn B (Harmony)', 'Horn C (Chime)'];
+
+        state.preset.voices.forEach((v, i) => {
+          const card = document.createElement('div');
+          card.className = [
+            'rounded-xl border p-3.5 space-y-3 transition-opacity',
+            v.enabled
+              ? 'bg-[var(--background)] border-[var(--border)]'
+              : 'bg-[var(--background)] border-[var(--border)] opacity-60',
+          ].join(' ');
+
+          const waveButtons = WAVE_OPTIONS.map((w) => {
+            const active = v.wave === w.id;
+            return `<button type="button" data-voice="${i}" data-wave="${w.id}" class="wave-btn px-2 py-1 rounded-md text-xs border cursor-pointer transition-colors ${
+              active
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+            }">${w.label}</button>`;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" data-voice-toggle="${i}" ${v.enabled ? 'checked' : ''} class="w-4 h-4 accent-[var(--primary)] cursor-pointer" />
+                <span class="text-xs font-semibold">${labels[i]}</span>
+              </label>
+              <span id="voice-note-${i}" class="text-xs font-mono tabular text-[var(--primary)] font-medium">${hzToNote(v.freq)} · ${Math.round(v.freq)} Hz</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">${waveButtons}</div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label class="space-y-1 block sm:col-span-1">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Pitch</span>
+                  <span id="voice-freq-val-${i}" class="tabular">${Math.round(v.freq)} Hz</span>
+                </div>
+                <input type="range" min="90" max="1100" step="1" value="${Math.round(v.freq)}" data-voice-prop="freq" data-voice="${i}" ${v.enabled ? '' : 'disabled'} class="studio-slider" />
+              </label>
+
+              <label class="space-y-1 block">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Detune</span>
+                  <span id="voice-detune-val-${i}" class="tabular">${v.detune > 0 ? '+' : ''}${v.detune} ct</span>
+                </div>
+                <input type="range" min="-30" max="30" step="1" value="${v.detune}" data-voice-prop="detune" data-voice="${i}" ${v.enabled ? '' : 'disabled'} class="studio-slider" />
+              </label>
+
+              <label class="space-y-1 block">
+                <div class="flex justify-between text-xs">
+                  <span class="text-[var(--muted-foreground)]">Level</span>
+                  <span id="voice-level-val-${i}" class="tabular">${Math.round(v.level * 100)}%</span>
+                </div>
+                <input type="range" min="0" max="100" step="1" value="${Math.round(v.level * 100)}" data-voice-prop="level" data-voice="${i}" ${v.enabled ? '' : 'disabled'} class="studio-slider" />
+              </label>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll('[data-voice-toggle]').forEach((cb) => {
+          cb.addEventListener('change', (e) => {
+            const i = Number(e.target.dataset.voiceToggle);
+            const enabledCount = state.preset.voices.filter((x) => x.enabled).length;
+            if (!e.target.checked && enabledCount <= 1 && !activeSampleBuffer) {
+              e.target.checked = true;
+              toast('Keep at least one horn voice active.');
+              return;
+            }
+            state.preset.voices[i].enabled = e.target.checked;
+            markCustom();
+            renderVoices();
+            updateHeaderReadout();
+            syncJsonBox();
+          });
+        });
+
+        container.querySelectorAll('.wave-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const i = Number(e.currentTarget.dataset.voice);
+            state.preset.voices[i].wave = e.currentTarget.dataset.wave;
+            markCustom();
+            renderVoices();
+            syncJsonBox();
+          });
+        });
+
+        container.querySelectorAll('[data-voice-prop]').forEach((slider) => {
+          slider.addEventListener('input', (e) => {
+            const i = Number(e.target.dataset.voice);
+            const prop = e.target.dataset.voiceProp;
+            const val = Number(e.target.value);
+            if (prop === 'freq') {
+              state.preset.voices[i].freq = val;
+              document.getElementById(`voice-freq-val-${i}`).textContent = `${val} Hz`;
+              document.getElementById(`voice-note-${i}`).textContent = `${hzToNote(val)} · ${val} Hz`;
+            } else if (prop === 'detune') {
+              state.preset.voices[i].detune = val;
+              document.getElementById(`voice-detune-val-${i}`).textContent = `${val > 0 ? '+' : ''}${val} ct`;
+            } else if (prop === 'level') {
+              state.preset.voices[i].level = val / 100;
+              document.getElementById(`voice-level-val-${i}`).textContent = `${val}%`;
+            }
+            markCustom();
+            updateHeaderReadout();
+            syncJsonBox();
+          });
+        });
+      }
+
+      function renderShapeControls() {
+        const p = state.preset;
+        const bindVal = (id, text, value) => {
+          document.getElementById(`ctrl-${id}`).value = value;
+          document.getElementById(`val-${id}`).textContent = text;
+        };
+        bindVal('drive', `${p.drive}%`, p.drive);
+        bindVal('cutoff', `${p.cutoff} Hz`, p.cutoff);
+        bindVal('resonance', p.resonance.toFixed(1), p.resonance);
+        bindVal('reverb', `${p.reverb}%`, p.reverb);
+        bindVal('attack', `${p.attack} ms`, p.attack);
+        bindVal('release', `${p.release} ms`, p.release);
+        bindVal('modRate', `${p.modRate} Hz`, p.modRate);
+        bindVal('modDepth', `${p.modDepth}%`, p.modDepth);
+
+        renderSirenModes();
+        document.getElementById('space-select').value = p.space || 'city';
+      }
+
+      function renderSirenModes() {
+        const group = document.getElementById('siren-mode-group');
+        const desc = document.getElementById('siren-mode-desc');
+        if (!group) return;
+        const current = getSirenMode(state.preset);
+        const meta = SIREN_MODES.find((m) => m.id === current) || SIREN_MODES[0];
+        if (desc) desc.textContent = meta.desc;
+        group.innerHTML = '';
+        SIREN_MODES.forEach((m) => {
+          const active = current === m.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+          btn.className = [
+            'px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors',
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+              : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:border-[var(--primary)]',
+          ].join(' ');
+          btn.textContent = m.label;
+          btn.addEventListener('click', () => {
+            state.preset.sirenMode = m.id;
+            state.preset.aooga = m.id === 'aooga';
+            markCustom();
+            renderSirenModes();
+            updatePatternUI();
+            syncJsonBox();
+          });
+          group.appendChild(btn);
+        });
+      }
+
+      function renderSavedList() {
+        const list = document.getElementById('saved-list');
+        document.getElementById('saved-count-badge').textContent = String(state.savedHorns.length);
+        list.innerHTML = '';
+
+        if (!state.savedHorns.length) {
+          list.innerHTML = `
+            <div class="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--muted-foreground)]">
+              No saved horns yet — tune a sound you like and save it here.
+            </div>
+          `;
+          return;
+        }
+
+        state.savedHorns.forEach((horn) => {
+          const active = state.activePresetId === horn.id;
+          const activeVoices = horn.voices.filter((v) => v.enabled);
+          const summary = activeVoices.map((v) => `${hzToNote(v.freq)}`).join(' · ');
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-2 p-2.5 rounded-xl border ${
+            active ? 'border-[var(--primary)] bg-[var(--background)]' : 'border-[var(--border)] bg-[var(--background)]'
+          }`;
+          row.innerHTML = `
+            <button type="button" data-load-id="${escapeHtml(horn.id)}" class="flex-1 text-left min-w-0 cursor-pointer">
+              <p class="text-xs font-semibold truncate ${active ? 'text-[var(--primary)]' : 'text-[var(--foreground)]'}">${escapeHtml(horn.name)}</p>
+              <p class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(summary)} · ${escapeHtml(SPACE_LABELS[horn.space] || 'City Street')}</p>
+            </button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-test-id="${escapeHtml(horn.id)}" class="px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Honk</button>
+              <button type="button" data-del-id="${escapeHtml(horn.id)}" aria-label="Delete ${escapeHtml(horn.name)}" class="p-1.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--error)] hover:bg-[var(--card)] cursor-pointer">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6M14 11v6" />
+                </svg>
+              </button>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+
+        list.querySelectorAll('[data-load-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const h = state.savedHorns.find((x) => x.id === btn.dataset.loadId);
+            if (h) loadPreset(h);
+          });
+        });
+
+        list.querySelectorAll('[data-test-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const h = state.savedHorns.find((x) => x.id === btn.dataset.testId);
+            if (h) {
+              loadPreset(h);
+              playPattern('double');
+            }
+          });
+        });
+
+        list.querySelectorAll('[data-del-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.savedHorns = state.savedHorns.filter((x) => x.id !== btn.dataset.delId);
+            persistSavedHorns();
+            renderSavedList();
+            toast('Deleted saved horn.');
+          });
+        });
+      }
+
+      function updateHeaderReadout() {
+        document.getElementById('active-preset-label').textContent = state.preset.name || 'Custom Horn';
+        const on = state.preset.voices.filter((v) => v.enabled);
+        const notes = on.map((v) => hzToNote(v.freq)).join(' + ');
+        const freqs = on.map((v) => Math.round(v.freq)).join(' / ');
+        document.getElementById('active-chord-readout').textContent =
+          state.sampleOnly && activeSampleBuffer
+            ? `Custom sample · ${state.sampleName}`
+            : `${notes} · ${freqs} Hz`;
+      }
+
+      function syncJsonBox() {
+        document.getElementById('json-box').value = JSON.stringify(state.preset, null, 2);
+      }
+
+      function markCustom() {
+        if (FACTORY_PRESETS.some((p) => p.id === state.activePresetId)) {
+          state.activePresetId = 'custom';
+          state.preset.name = `Custom (${state.preset.name.replace(/^Custom \((.*)\)$/, '$1')})`;
+          renderPresets();
+        }
+      }
+
+      function loadPreset(preset) {
+        state.activePresetId = preset.id || 'custom';
+        state.preset = clone(preset);
+        renderPresets();
+        renderVoices();
+        renderShapeControls();
+        renderSavedList();
+        updatePatternUI();
+        updateHeaderReadout();
+        syncJsonBox();
+      }
+
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tabId;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.classList.toggle('border-[var(--primary)]', active);
+          btn.classList.toggle('text-[var(--foreground)]', active);
+          btn.classList.toggle('font-semibold', active);
+          btn.classList.toggle('border-transparent', !active);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+          btn.classList.toggle('font-medium', !active);
+        });
+        ['tones', 'shape', 'library'].forEach((id) => {
+          document.getElementById(`panel-${id}`).classList.toggle('hidden', id !== tabId);
+        });
+        if (tabId === 'library') syncJsonBox();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        }[m]));
+      }
+
+      // --- Canvas Visualizer (Theme-Aware) ---
+      const ringCanvas = document.getElementById('ring-canvas');
+      const ringCtx = ringCanvas.getContext('2d');
+      const scopeCanvas = document.getElementById('scope-canvas');
+      const scopeCtx = scopeCanvas.getContext('2d');
+      const timeData = new Uint8Array(1024);
+      let themeColors = { primary: '#3b82f6', muted: '#888888', fg: '#111111' };
+
+      function readThemeColors() {
+        const cs = getComputedStyle(document.documentElement);
+        themeColors = {
+          primary: cs.getPropertyValue('--primary').trim() || '#3b82f6',
+          muted: cs.getPropertyValue('--muted-foreground').trim() || '#888888',
+          fg: cs.getPropertyValue('--foreground').trim() || '#111111',
+          border: cs.getPropertyValue('--border').trim() || '#333333',
+        };
+      }
+
+      function resizeCanvas(c) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = c.getBoundingClientRect();
+        const w = Math.max(1, Math.round(rect.width * dpr));
+        const h = Math.max(1, Math.round(rect.height * dpr));
+        if (c.width !== w || c.height !== h) {
+          c.width = w;
+          c.height = h;
+        }
+        return { w, h, dpr };
+      }
+
+      function drawVisualizer() {
+        let rms = 0;
+        if (analyser) {
+          analyser.getByteTimeDomainData(timeData);
+          let sum = 0;
+          for (let i = 0; i < timeData.length; i++) {
+            const v = (timeData[i] - 128) / 128;
+            sum += v * v;
+          }
+          rms = Math.sqrt(sum / timeData.length);
+        }
+
+        // Update dB meter
+        const dbEl = document.getElementById('db-readout');
+        if (rms > 0.004) {
+          const db = Math.max(-48, Math.min(0, 20 * Math.log10(rms * 2.2)));
+          dbEl.textContent = `${db.toFixed(1)} dB`;
+        } else {
+          dbEl.textContent = '−∞ dB';
+        }
+
+        // Ring Canvas (behind horn boss)
+        const rSize = resizeCanvas(ringCanvas);
+        ringCtx.clearRect(0, 0, rSize.w, rSize.h);
+        const cx = rSize.w / 2;
+        const cy = rSize.h / 2;
+        const maxR = Math.min(rSize.w, rSize.h) * 0.49;
+
+        if (activeBlastCount > 0 && Math.random() < 0.22) {
+          spawnRipple();
+        }
+
+        for (let i = pulseRipples.length - 1; i >= 0; i--) {
+          const rp = pulseRipples[i];
+          rp.r += rp.speed * (1 + rms * 1.6);
+          rp.alpha -= 0.018;
+          if (rp.alpha <= 0 || rp.r > 1.25) {
+            pulseRipples.splice(i, 1);
+            continue;
+          }
+          ringCtx.save();
+          ringCtx.beginPath();
+          ringCtx.arc(cx, cy, maxR * rp.r, 0, Math.PI * 2);
+          ringCtx.strokeStyle = themeColors.primary;
+          ringCtx.globalAlpha = rp.alpha * 0.65;
+          ringCtx.lineWidth = (2.2 + rms * 4) * rSize.dpr;
+          ringCtx.stroke();
+          ringCtx.restore();
+        }
+
+        // Subtle live radial energy ring
+        if (rms > 0.005) {
+          ringCtx.save();
+          ringCtx.beginPath();
+          ringCtx.arc(cx, cy, maxR * (0.72 + Math.min(0.24, rms * 0.8)), 0, Math.PI * 2);
+          ringCtx.strokeStyle = themeColors.primary;
+          ringCtx.globalAlpha = Math.min(0.6, rms * 1.8);
+          ringCtx.lineWidth = 2.5 * rSize.dpr;
+          ringCtx.stroke();
+          ringCtx.restore();
+        }
+
+        // Scope Canvas
+        const sSize = resizeCanvas(scopeCanvas);
+        scopeCtx.clearRect(0, 0, sSize.w, sSize.h);
+        const midY = sSize.h / 2;
+
+        // Baseline
+        scopeCtx.save();
+        scopeCtx.strokeStyle = themeColors.border;
+        scopeCtx.lineWidth = 1 * sSize.dpr;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, midY);
+        scopeCtx.lineTo(sSize.w, midY);
+        scopeCtx.stroke();
+        scopeCtx.restore();
+
+        // Waveform
+        scopeCtx.save();
+        scopeCtx.strokeStyle = rms > 0.01 ? themeColors.primary : themeColors.muted;
+        scopeCtx.globalAlpha = rms > 0.01 ? 0.95 : 0.45;
+        scopeCtx.lineWidth = 2 * sSize.dpr;
+        scopeCtx.lineJoin = 'round';
+        scopeCtx.beginPath();
+        const slice = sSize.w / (timeData.length - 1);
+        for (let i = 0; i < timeData.length; i++) {
+          const v = analyser ? (timeData[i] - 128) / 128 : 0;
+          const y = midY + v * (sSize.h * 0.44);
+          if (i === 0) scopeCtx.moveTo(0, y);
+          else scopeCtx.lineTo(i * slice, y);
+        }
+        scopeCtx.stroke();
+        scopeCtx.restore();
+
+        requestAnimationFrame(drawVisualizer);
+      }
+
+      // --- Event Wiring ---
+      function wireEvents() {
+        const pad = document.getElementById('horn-pad');
+
+        pad.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          e.preventDefault();
+          try { pad.setPointerCapture(e.pointerId); } catch {}
+          if (state.patternId === 'hold' || state.patternId === 'record') {
+            startManualHonk();
+          } else {
+            playPattern(state.patternId);
+          }
+        });
+
+        const releasePad = () => stopManualHonk();
+        pad.addEventListener('pointerup', releasePad);
+        pad.addEventListener('pointercancel', releasePad);
+
+        // Keyboard shortcuts
+        let spaceHeld = false;
+        window.addEventListener('keydown', (e) => {
+          const tag = (e.target && e.target.tagName) || '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+          if (e.code === 'Space') {
+            e.preventDefault();
+            if (e.repeat || spaceHeld) return;
+            spaceHeld = true;
+            if (state.patternId === 'hold' || state.patternId === 'record') {
+              startManualHonk();
+            } else {
+              playPattern(state.patternId);
+            }
+          } else if (!e.metaKey && !e.ctrlKey && !e.altKey && ['1','2','3','4','5','6','7','8','9','0','-','=','a','s','d','f'].includes(e.key.toLowerCase())) {
+            const keyMap = ['1','2','3','4','5','6','7','8','9','0','-','=','a','s','d','f'];
+            const idx = keyMap.indexOf(e.key.toLowerCase());
+            if (FACTORY_PRESETS[idx]) {
+              loadPreset(FACTORY_PRESETS[idx]);
+              const sm = getSirenMode(FACTORY_PRESETS[idx]);
+              playPattern(['wail', 'yelp', 'hilo', 'phaser', 'qsiren', 'martin'].includes(sm) ? 'siren' : 'double');
+            }
+          } else if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey) {
+            playPattern();
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (e.code === 'Space') {
+            spaceHeld = false;
+            stopManualHonk();
+          }
+        });
+
+        window.addEventListener('blur', () => {
+          spaceHeld = false;
+          stopManualHonk();
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            spaceHeld = false;
+            stopManualHonk();
+          }
+        });
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Interval quick buttons
+        document.querySelectorAll('.interval-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const root = Math.max(100, Math.min(620, state.preset.voices[0].freq));
+            const type = btn.dataset.interval;
+            state.preset.voices[0].enabled = true;
+            if (type === 'unison') {
+              state.preset.voices[1] = { ...state.preset.voices[1], enabled: true, freq: Math.round(root), detune: 9 };
+              state.preset.voices[2].enabled = false;
+            } else if (type === 'min3') {
+              state.preset.voices[1] = { ...state.preset.voices[1], enabled: true, freq: Math.round(root * Math.pow(2, 3 / 12)) };
+              state.preset.voices[2].enabled = false;
+            } else if (type === 'maj3') {
+              state.preset.voices[1] = { ...state.preset.voices[1], enabled: true, freq: Math.round(root * Math.pow(2, 4 / 12)) };
+              state.preset.voices[2].enabled = false;
+            } else if (type === 'fifth') {
+              state.preset.voices[1] = { ...state.preset.voices[1], enabled: true, freq: Math.round(root * Math.pow(2, 7 / 12)) };
+              state.preset.voices[2].enabled = false;
+            } else if (type === 'train') {
+              state.preset.voices[1] = { ...state.preset.voices[1], enabled: true, freq: Math.round(root * Math.pow(2, 3 / 12)) };
+              state.preset.voices[2] = { ...state.preset.voices[2], enabled: true, freq: Math.round(root * Math.pow(2, 7 / 12)) };
+            }
+            markCustom();
+            renderVoices();
+            updateHeaderReadout();
+            syncJsonBox();
+            playPattern('double');
+          });
+        });
+
+        // Shape controls
+        const shapeBindings = [
+          ['drive', (v) => `${v}%`],
+          ['cutoff', (v) => `${v} Hz`],
+          ['resonance', (v) => Number(v).toFixed(1)],
+          ['reverb', (v) => `${v}%`],
+          ['attack', (v) => `${v} ms`],
+          ['release', (v) => `${v} ms`],
+          ['modRate', (v) => `${v} Hz`],
+          ['modDepth', (v) => `${v}%`],
+        ];
+        shapeBindings.forEach(([id, fmt]) => {
+          document.getElementById(`ctrl-${id}`).addEventListener('input', (e) => {
+            const val = Number(e.target.value);
+            state.preset[id] = val;
+            document.getElementById(`val-${id}`).textContent = fmt(val);
+            markCustom();
+            syncJsonBox();
+          });
+        });
+
+        // Master volume & space
+        document.getElementById('master-vol').addEventListener('input', (e) => {
+          const val = Number(e.target.value);
+          state.masterVol = val / 100;
+          document.getElementById('master-vol-val').textContent = `${val}%`;
+          if (masterGain) masterGain.gain.value = state.masterVol;
+        });
+
+        document.getElementById('space-select').addEventListener('change', (e) => {
+          state.preset.space = e.target.value;
+          markCustom();
+          syncJsonBox();
+        });
+
+        // Play pattern button
+        document.getElementById('btn-play-pattern').addEventListener('click', () => playPattern());
+
+        // Recorder controls
+        document.getElementById('btn-rec-toggle').addEventListener('click', () => {
+          if (state.isRecording) {
+            state.isRecording = false;
+            stopManualHonk();
+          } else {
+            state.isRecording = true;
+            state.recordedEvents = [];
+            state.recordStartTime = performance.now();
+            state.recordHoldStart = null;
+          }
+          renderPatterns();
+          updatePatternUI();
+          setHornVisualActive(activeBlastCount > 0);
+        });
+
+        document.getElementById('btn-rec-play').addEventListener('click', () => playPattern('record'));
+        document.getElementById('btn-rec-clear').addEventListener('click', () => {
+          state.recordedEvents = [];
+          state.isRecording = false;
+          renderPatterns();
+          updatePatternUI();
+        });
+
+        // Sample upload
+        document.getElementById('sample-upload').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const ctx = ensureLiveAudio();
+            const arr = await file.arrayBuffer();
+            activeSampleBuffer = await ctx.decodeAudioData(arr);
+            state.sampleName = file.name;
+            document.getElementById('sample-file-status').textContent = `Loaded: ${file.name} (${activeSampleBuffer.duration.toFixed(2)} s)`;
+            document.getElementById('sample-controls').classList.remove('hidden');
+            document.getElementById('btn-sample-clear').classList.remove('hidden');
+            updateHeaderReadout();
+            toast(`Loaded sample "${file.name}"`);
+          } catch {
+            toast('Could not decode audio file.');
+          }
+        });
+
+        document.getElementById('btn-sample-clear').addEventListener('click', () => {
+          activeSampleBuffer = null;
+          state.sampleName = '';
+          state.sampleOnly = false;
+          document.getElementById('sample-upload').value = '';
+          document.getElementById('ctrl-sample-only').checked = false;
+          document.getElementById('sample-file-status').textContent = 'Optional — upload a short WAV, MP3, or OGG clip to honk';
+          document.getElementById('sample-controls').classList.add('hidden');
+          document.getElementById('btn-sample-clear').classList.add('hidden');
+          updateHeaderReadout();
+        });
+
+        document.getElementById('ctrl-sample-only').addEventListener('change', (e) => {
+          state.sampleOnly = e.target.checked;
+          updateHeaderReadout();
+        });
+        document.getElementById('ctrl-sample-gain').addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          state.sampleGain = v / 100;
+          document.getElementById('val-sample-gain').textContent = `${v}%`;
+        });
+        document.getElementById('ctrl-sample-rate').addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          state.sampleRate = v;
+          document.getElementById('val-sample-rate').textContent = `${v.toFixed(2)}×`;
+        });
+
+        // Header quick actions
+        document.getElementById('btn-randomize').addEventListener('click', () => {
+          const roots = [135, 165, 220, 294, 330, 349, 392, 415, 440, 523];
+          const root = roots[Math.floor(Math.random() * roots.length)];
+          const intervals = [3, 4, 5, 7];
+          const i1 = intervals[Math.floor(Math.random() * intervals.length)];
+          const waves = ['brass', 'sawtooth', 'pulse', 'square', 'triangle'];
+          const spaces = ['open', 'city', 'garage', 'tunnel'];
+          const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+          const useThree = Math.random() > 0.45;
+          const randPreset = {
+            id: 'custom',
+            name: 'Custom Wildcard',
+            tagline: 'Randomized',
+            drive: Math.floor(15 + Math.random() * 60),
+            cutoff: Math.floor(1200 + Math.random() * 2800),
+            resonance: Number((1.4 + Math.random() * 4.2).toFixed(1)),
+            reverb: Math.floor(10 + Math.random() * 48),
+            attack: Math.floor(8 + Math.random() * 75),
+            release: Math.floor(35 + Math.random() * 190),
+            modRate: Math.random() > 0.68 ? Number((4 + Math.random() * 22).toFixed(1)) : 0,
+            modDepth: Math.random() > 0.5 ? Math.floor(15 + Math.random() * 45) : 0,
+            aooga: false,
+            sirenMode: Math.random() > 0.72 ? pick(['aooga', 'wail', 'yelp', 'hilo', 'chirp', 'phaser', 'qsiren', 'martin']) : 'none',
+            space: pick(spaces),
+            voices: [
+              { enabled: true, freq: root, wave: pick(waves), detune: Math.floor(-8 + Math.random() * 16), level: 0.92 },
+              { enabled: true, freq: Math.round(root * Math.pow(2, i1 / 12)), wave: pick(waves), detune: Math.floor(-8 + Math.random() * 16), level: 0.82 },
+              { enabled: useThree, freq: Math.round(root * Math.pow(2, 7 / 12)), wave: pick(waves), detune: Math.floor(-8 + Math.random() * 16), level: 0.68 },
+            ],
+          };
+          loadPreset(randPreset);
+          playPattern('double');
+        });
+
+        document.getElementById('btn-save-header').addEventListener('click', () => {
+          switchTab('library');
+          const input = document.getElementById('save-name-input');
+          if (!input.value.trim()) {
+            input.value = state.preset.name.startsWith('Custom') ? '' : `${state.preset.name} Mod`;
+          }
+          input.focus();
+        });
+
+        document.getElementById('btn-export-wav-header').addEventListener('click', () => exportWav('single'));
+        document.getElementById('btn-export-single').addEventListener('click', () => exportWav('single'));
+        document.getElementById('btn-export-pattern').addEventListener('click', () => exportWav('pattern'));
+
+        // Save form
+        document.getElementById('save-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('save-name-input');
+          const name = input.value.trim() || `Custom Horn ${state.savedHorns.length + 1}`;
+          const saved = {
+            ...clone(state.preset),
+            id: `user-${Date.now()}`,
+            name,
+            tagline: 'Saved horn',
+          };
+          state.savedHorns.unshift(saved);
+          persistSavedHorns();
+          state.activePresetId = saved.id;
+          state.preset.name = name;
+          input.value = '';
+          renderPresets();
+          renderSavedList();
+          updateHeaderReadout();
+          syncJsonBox();
+          toast(`Saved "${name}" to your garage.`);
+        });
+
+        // JSON import/copy
+        document.getElementById('btn-copy-json').addEventListener('click', async () => {
+          syncJsonBox();
+          const val = document.getElementById('json-box').value;
+          try {
+            await navigator.clipboard.writeText(val);
+            toast('Copied horn JSON to clipboard.');
+          } catch {
+            document.getElementById('json-box').select();
+            toast('Selected JSON — press Ctrl/Cmd+C to copy.');
+          }
+        });
+
+        document.getElementById('btn-import-json').addEventListener('click', () => {
+          try {
+            const raw = JSON.parse(document.getElementById('json-box').value);
+            if (!raw || !Array.isArray(raw.voices) || !raw.voices.length) {
+              throw new Error('Invalid');
+            }
+            const clean = {
+              id: 'custom',
+              name: String(raw.name || 'Imported Horn').slice(0, 28),
+              tagline: 'Imported',
+              drive: Math.max(0, Math.min(100, Number(raw.drive) || 0)),
+              cutoff: Math.max(400, Math.min(6500, Number(raw.cutoff) || 2400)),
+              resonance: Math.max(0.5, Math.min(9, Number(raw.resonance) || 2.5)),
+              reverb: Math.max(0, Math.min(100, Number(raw.reverb) || 20)),
+              attack: Math.max(5, Math.min(260, Number(raw.attack) || 18)),
+              release: Math.max(20, Math.min(1400, Number(raw.release) || 60)),
+              modRate: Math.max(0, Math.min(32, Number(raw.modRate) || 0)),
+              modDepth: Math.max(0, Math.min(100, Number(raw.modDepth) || 0)),
+              sirenMode: SIREN_MODES.some((m) => m.id === raw.sirenMode)
+                ? raw.sirenMode
+                : (raw.aooga ? 'aooga' : 'none'),
+              aooga: raw.sirenMode === 'aooga' || (!raw.sirenMode && !!raw.aooga),
+              space: ['open', 'city', 'garage', 'tunnel'].includes(raw.space) ? raw.space : 'city',
+              voices: [0, 1, 2].map((i) => {
+                const v = raw.voices[i] || { enabled: false, freq: 440, wave: 'brass', detune: 0, level: 0.5 };
+                return {
+                  enabled: !!v.enabled,
+                  freq: Math.max(90, Math.min(1100, Number(v.freq) || 440)),
+                  wave: WAVE_OPTIONS.some((w) => w.id === v.wave) ? v.wave : 'brass',
+                  detune: Math.max(-30, Math.min(30, Number(v.detune) || 0)),
+                  level: Math.max(0, Math.min(1, Number(v.level) ?? 0.8)),
+                };
+              }),
+            };
+            if (!clean.voices.some((v) => v.enabled)) clean.voices[0].enabled = true;
+            loadPreset(clean);
+            toast(`Loaded "${clean.name}"`);
+          } catch {
+            toast('Invalid JSON preset format.');
+          }
+        });
+
+        function syncThemeButton() {
+          const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+          document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+          document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#0f1115' : '#f5f6f8');
+        }
+        syncThemeButton();
+        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('honkcraft_theme', next); } catch {}
+          syncThemeButton();
+          window.dispatchEvent(new Event('themechange'));
+        });
+        window.addEventListener('themechange', readThemeColors);
+      }
+
+      // --- Init ---
+      readThemeColors();
+      renderPresets();
+      renderPatterns();
+      renderVoices();
+      renderShapeControls();
+      renderSavedList();
+      updatePatternUI();
+      updateHeaderReadout();
+      syncJsonBox();
+      wireEvents();
+      requestAnimationFrame(drawVisualizer);
+    })();
+  </script>
+</body>
+</html>
