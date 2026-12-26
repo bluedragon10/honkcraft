@@ -199,7 +199,7 @@
         <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-semibold">Horn presets</h2>
-            <span class="text-xs text-[var(--muted-foreground)]">Keys 1–= · A–F · R to play</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Keys 1–= · A–F · Z–V · R to play</span>
           </div>
           <div id="preset-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         </div>
@@ -305,6 +305,18 @@
                   <span id="val-modDepth" class="tabular text-[var(--muted-foreground)]">0%</span>
                 </div>
                 <input id="ctrl-modDepth" type="range" min="0" max="100" value="0" class="studio-slider" />
+              </label>
+            </div>
+
+            <!-- NYPD Infrasound Rumbler Sub-Bass Layer -->
+            <div class="pt-4 border-t border-[var(--border)]">
+              <label class="space-y-1.5 block">
+                <div class="flex justify-between text-xs">
+                  <span class="font-semibold">Infrasound Rumbler (sub-bass)</span>
+                  <span id="val-rumbler" class="tabular text-[var(--muted-foreground)]">0%</span>
+                </div>
+                <input id="ctrl-rumbler" type="range" min="0" max="100" value="0" class="studio-slider" />
+                <span class="block text-xs text-[var(--muted-foreground)]">Synced sub-octave NYPD chest thump &amp; harmonic low-end for small speakers</span>
               </label>
             </div>
 
@@ -772,9 +784,97 @@
             { enabled: true, freq: 880, wave: 'triangle', detune: 2, level: 0.22 },
           ],
         },
+        {
+          id: 'nypd-rumbler-horn',
+          name: 'NYPD Rumbler',
+          tagline: 'Cruiser air + sub',
+          drive: 64,
+          cutoff: 2450,
+          resonance: 3.5,
+          reverb: 28,
+          attack: 14,
+          release: 135,
+          modRate: 17,
+          modDepth: 14,
+          rumbler: 92,
+          aooga: false,
+          sirenMode: 'none',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 180, wave: 'brass', detune: -5, level: 0.94 },
+            { enabled: true, freq: 226, wave: 'sawtooth', detune: 5, level: 0.84 },
+            { enabled: true, freq: 90, wave: 'triangle', detune: 0, level: 0.72 },
+          ],
+        },
+        {
+          id: 'nypd-rumbler-wail',
+          name: 'Rumbler Wail',
+          tagline: 'NYPD sub wail',
+          drive: 46,
+          cutoff: 3150,
+          resonance: 3.7,
+          reverb: 38,
+          attack: 22,
+          release: 290,
+          modRate: 0,
+          modDepth: 0,
+          rumbler: 95,
+          aooga: false,
+          sirenMode: 'wail',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 615, wave: 'brass', detune: 0, level: 0.92 },
+            { enabled: true, freq: 615, wave: 'sawtooth', detune: 6, level: 0.34 },
+            { enabled: true, freq: 154, wave: 'triangle', detune: 0, level: 0.56 },
+          ],
+        },
+        {
+          id: 'nypd-rumbler-yelp',
+          name: 'Rumbler Yelp',
+          tagline: 'NYPD sub yelp',
+          drive: 52,
+          cutoff: 3500,
+          resonance: 4.1,
+          reverb: 32,
+          attack: 12,
+          release: 185,
+          modRate: 0,
+          modDepth: 0,
+          rumbler: 98,
+          aooga: false,
+          sirenMode: 'yelp',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 655, wave: 'pulse', detune: 0, level: 0.92 },
+            { enabled: true, freq: 655, wave: 'sawtooth', detune: 5, level: 0.38 },
+            { enabled: true, freq: 164, wave: 'triangle', detune: 0, level: 0.62 },
+          ],
+        },
+        {
+          id: 'nypd-infra-pulse',
+          name: 'NYPD Infra',
+          tagline: 'Sub-bass thumper',
+          drive: 38,
+          cutoff: 720,
+          resonance: 3.2,
+          reverb: 24,
+          attack: 20,
+          release: 220,
+          modRate: 7.5,
+          modDepth: 62,
+          rumbler: 100,
+          aooga: false,
+          sirenMode: 'none',
+          space: 'city',
+          voices: [
+            { enabled: true, freq: 62, wave: 'triangle', detune: -3, level: 1.0 },
+            { enabled: true, freq: 93, wave: 'brass', detune: 4, level: 0.58 },
+            { enabled: true, freq: 38, wave: 'triangle', detune: 0, level: 0.92 },
+          ],
+        },
       ];
 
-      const PRESET_HOTKEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '−', '=', 'A', 'S', 'D', 'F'];
+      const PRESET_HOTKEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '−', '=', 'A', 'S', 'D', 'F', 'Z', 'X', 'C', 'V'];
 
       const SIREN_MODES = [
         { id: 'none', label: 'Standard', desc: 'Fixed-pitch horn with subtle air sag on release' },
@@ -1031,9 +1131,13 @@
         return preset && preset.aooga ? 'aooga' : 'none';
       }
 
+      function isNypdPreset(preset) {
+        return preset && String(preset.id || '').startsWith('nypd-');
+      }
+
       function isPolicePreset(preset) {
         const mode = getSirenMode(preset);
-        return (preset && String(preset.id || '').startsWith('police-')) ||
+        return (preset && (String(preset.id || '').startsWith('police-') || String(preset.id || '').startsWith('nypd-'))) ||
           ['wail', 'yelp', 'hilo', 'chirp'].includes(mode);
       }
 
@@ -1091,8 +1195,8 @@
       function scheduleSirenPitch(param, mode, baseHz, startTime, totalSpan, attack) {
         if (mode === 'wail' || mode === 'yelp' || mode === 'phaser') {
           const half = mode === 'wail' ? 1.4 : mode === 'yelp' ? 0.17 : 0.048;
-          const low = baseHz * (mode === 'wail' ? 0.68 : mode === 'yelp' ? 0.72 : 0.74);
-          const high = baseHz * (mode === 'wail' ? 1.62 : mode === 'yelp' ? 1.68 : 1.72);
+          const low = Math.max(22, baseHz * (mode === 'wail' ? 0.68 : mode === 'yelp' ? 0.72 : 0.74));
+          const high = Math.max(28, baseHz * (mode === 'wail' ? 1.62 : mode === 'yelp' ? 1.68 : 1.72));
           param.setValueAtTime(low, startTime);
           let t = 0;
           let goingUp = true;
@@ -1104,7 +1208,7 @@
         } else if (mode === 'hilo' || mode === 'martin') {
           const stepDur = mode === 'hilo' ? 0.42 : 0.58;
           const glide = mode === 'hilo' ? 0.014 : 0.022;
-          const high = baseHz * (mode === 'hilo' ? 1.3333 : 1.3348);
+          const high = Math.max(28, baseHz * (mode === 'hilo' ? 1.3333 : 1.3348));
           param.setValueAtTime(baseHz, startTime);
           let t = stepDur;
           let hi = true;
@@ -1116,23 +1220,23 @@
           }
         } else if (mode === 'qsiren') {
           // Dramatic Federal Signal Q2B mechanical spool-up and howling plateau
-          param.setValueAtTime(Math.max(55, baseHz * 0.28), startTime);
-          param.exponentialRampToValueAtTime(baseHz, startTime + 1.35);
+          param.setValueAtTime(Math.max(22, baseHz * 0.28), startTime);
+          param.exponentialRampToValueAtTime(Math.max(28, baseHz), startTime + 1.35);
           let t = 1.35;
           let up = true;
           while (t < totalSpan) {
             t += 1.4;
-            param.exponentialRampToValueAtTime(baseHz * (up ? 1.04 : 0.96), startTime + t);
+            param.exponentialRampToValueAtTime(Math.max(24, baseHz * (up ? 1.04 : 0.96)), startTime + t);
             up = !up;
           }
         } else if (mode === 'chirp') {
-          param.setValueAtTime(Math.max(55, baseHz * 0.50), startTime);
-          param.exponentialRampToValueAtTime(baseHz * 1.38, startTime + 0.15);
-          param.exponentialRampToValueAtTime(baseHz * 1.15, startTime + Math.max(0.19, totalSpan));
+          param.setValueAtTime(Math.max(22, baseHz * 0.50), startTime);
+          param.exponentialRampToValueAtTime(Math.max(28, baseHz * 1.38), startTime + 0.15);
+          param.exponentialRampToValueAtTime(Math.max(24, baseHz * 1.15), startTime + Math.max(0.19, totalSpan));
         } else if (mode === 'aooga') {
-          param.setValueAtTime(Math.max(55, baseHz * 0.38), startTime);
-          param.exponentialRampToValueAtTime(baseHz * 1.06, startTime + 0.19);
-          param.exponentialRampToValueAtTime(baseHz, startTime + 0.28);
+          param.setValueAtTime(Math.max(22, baseHz * 0.38), startTime);
+          param.exponentialRampToValueAtTime(Math.max(28, baseHz * 1.06), startTime + 0.19);
+          param.exponentialRampToValueAtTime(Math.max(24, baseHz), startTime + 0.28);
         } else {
           // Subtle pneumatic pitch punch on initial air hit
           param.setValueAtTime(baseHz * 1.028, startTime);
@@ -1219,7 +1323,7 @@
             } else {
               osc.type = v.wave;
             }
-            const baseHz = Math.max(45, v.freq * ratio);
+            const baseHz = Math.max(24, v.freq * ratio);
             const scheduleSpan = fixedDuration !== null ? fixedDuration : 16;
             scheduleSirenPitch(osc.frequency, mode, baseHz, startTime, scheduleSpan, attack);
             osc.detune.value = v.detune;
@@ -1231,6 +1335,62 @@
             osc.start(startTime);
             oscNodes.push({ osc, baseHz });
           }
+        }
+
+        // Synchronized NYPD Rumbler / infrasound sub-bass layer
+        const rumblerPct = Math.max(0, Math.min(100, Number(preset.rumbler) || 0));
+        let subBus = null;
+        if (rumblerPct > 0 && (!state.sampleOnly || !sampleBuf)) {
+          const leadHz = Math.max(24, ((enabledVoices[0] && enabledVoices[0].freq) || 220) * ratio);
+          const sub1Hz = leadHz >= 380 ? Math.max(46, leadHz * 0.25) : Math.max(42, leadHz * 0.5);
+          const sub2Hz = Math.max(28, sub1Hz * 0.5);
+          const scheduleSpan = fixedDuration !== null ? fixedDuration : 16;
+
+          subBus = ctx.createGain();
+          subBus.gain.setValueAtTime(0.0001, startTime);
+
+          // Gentle saturation creates low harmonics audible even on phone/laptop speakers
+          const subShaper = ctx.createWaveShaper();
+          subShaper.curve = makeDriveCurve(36);
+          subShaper.oversample = '2x';
+
+          const subLP = ctx.createBiquadFilter();
+          subLP.type = 'lowpass';
+          subLP.frequency.value = 235;
+          subLP.Q.value = 1.4;
+
+          const subMod = ctx.createGain();
+          subMod.gain.value = 1;
+          if (lfoGain) lfoGain.connect(subMod.gain);
+
+          const subOut = ctx.createGain();
+          subOut.gain.value = (rumblerPct / 100) * 0.85;
+
+          const sub1 = ctx.createOscillator();
+          sub1.type = 'triangle';
+          scheduleSirenPitch(sub1.frequency, mode, sub1Hz, startTime, scheduleSpan, attack);
+          const g1 = ctx.createGain();
+          g1.gain.value = 0.62;
+          sub1.connect(g1);
+          g1.connect(subBus);
+          sub1.start(startTime);
+          oscNodes.push({ osc: sub1, baseHz: sub1Hz });
+
+          const sub2 = ctx.createOscillator();
+          sub2.type = 'sine';
+          scheduleSirenPitch(sub2.frequency, mode, sub2Hz, startTime, scheduleSpan, attack);
+          const g2 = ctx.createGain();
+          g2.gain.value = 0.78;
+          sub2.connect(g2);
+          g2.connect(subBus);
+          sub2.start(startTime);
+          oscNodes.push({ osc: sub2, baseHz: sub2Hz });
+
+          subBus.connect(subShaper);
+          subShaper.connect(subLP);
+          subLP.connect(subMod);
+          subMod.connect(subOut);
+          subOut.connect(dest);
         }
 
         // Optional uploaded sample layer
@@ -1252,6 +1412,7 @@
           ? Math.max(0.004, Math.min(attack, Math.max(0.012, fixedDuration * 0.65)))
           : attack;
         voiceBus.gain.linearRampToValueAtTime(1.0, startTime + effectiveAttack);
+        if (subBus) subBus.gain.linearRampToValueAtTime(1.0, startTime + Math.min(0.04, effectiveAttack + 0.008));
 
         let stopped = false;
         const stopAt = (t) => {
@@ -1263,27 +1424,31 @@
             ? 1.0
             : Math.max(0.05, elapsed / effectiveAttack);
 
-          if (typeof voiceBus.gain.cancelAndHoldAtTime === 'function' && fixedDuration === null) {
-            voiceBus.gain.cancelAndHoldAtTime(when);
-            voiceBus.gain.exponentialRampToValueAtTime(0.0001, when + release);
-          } else if (fixedDuration !== null && elapsed >= effectiveAttack) {
-            voiceBus.gain.setValueAtTime(1.0, when);
-            voiceBus.gain.exponentialRampToValueAtTime(0.0001, when + release);
-          } else {
-            voiceBus.gain.cancelScheduledValues(when);
-            voiceBus.gain.setValueAtTime(holdLevel, when);
-            voiceBus.gain.exponentialRampToValueAtTime(0.0001, when + release);
-          }
+          const rampDownGain = (gParam) => {
+            if (typeof gParam.cancelAndHoldAtTime === 'function' && fixedDuration === null) {
+              gParam.cancelAndHoldAtTime(when);
+              gParam.exponentialRampToValueAtTime(0.0001, when + release);
+            } else if (fixedDuration !== null && elapsed >= effectiveAttack) {
+              gParam.setValueAtTime(1.0, when);
+              gParam.exponentialRampToValueAtTime(0.0001, when + release);
+            } else {
+              gParam.cancelScheduledValues(when);
+              gParam.setValueAtTime(holdLevel, when);
+              gParam.exponentialRampToValueAtTime(0.0001, when + release);
+            }
+          };
+          rampDownGain(voiceBus.gain);
+          if (subBus) rampDownGain(subBus.gain);
 
           for (const { osc, baseHz } of oscNodes) {
-            const curHz = Math.max(50, sirenFreqAt(mode, baseHz, elapsed));
+            const curHz = Math.max(20, sirenFreqAt(mode, baseHz, elapsed));
             let targetHz;
-            if (mode === 'aooga') targetHz = Math.max(55, baseHz * 0.34);
-            else if (mode === 'qsiren') targetHz = Math.max(55, curHz * 0.24);
-            else if (mode === 'wail' || mode === 'yelp' || mode === 'phaser') targetHz = Math.max(85, curHz * 0.72);
-            else if (mode === 'hilo' || mode === 'martin') targetHz = Math.max(85, curHz * 0.94);
-            else if (mode === 'chirp') targetHz = Math.max(85, curHz * 0.85);
-            else targetHz = Math.max(40, baseHz * 0.94);
+            if (mode === 'aooga') targetHz = Math.max(20, baseHz * 0.34);
+            else if (mode === 'qsiren') targetHz = Math.max(20, curHz * 0.24);
+            else if (mode === 'wail' || mode === 'yelp' || mode === 'phaser') targetHz = Math.max(20, curHz * 0.72);
+            else if (mode === 'hilo' || mode === 'martin') targetHz = Math.max(20, curHz * 0.94);
+            else if (mode === 'chirp') targetHz = Math.max(20, curHz * 0.85);
+            else targetHz = Math.max(20, baseHz * 0.94);
 
             if (typeof osc.frequency.cancelAndHoldAtTime === 'function' && fixedDuration === null) {
               osc.frequency.cancelAndHoldAtTime(when);
@@ -1315,6 +1480,7 @@
         const icon = document.getElementById('horn-pad-icon');
         const dot = document.getElementById('status-dot');
         const txt = document.getElementById('status-text');
+        const nypd = isNypdPreset(state.preset);
         const police = isPolicePreset(state.preset);
         const ambulance = !police && isAmbulancePreset(state.preset);
         pad.classList.toggle('is-active', active);
@@ -1325,7 +1491,7 @@
         dot.classList.toggle('ems-beacon-dot', active && ambulance);
         if (active) {
           dot.style.background = (police || ambulance) ? '' : 'var(--primary)';
-          txt.textContent = police ? 'Police horn active' : ambulance ? 'Ambulance horn active' : 'Honking live';
+          txt.textContent = nypd ? 'NYPD Rumbler active' : police ? 'Police horn active' : ambulance ? 'Ambulance horn active' : 'Honking live';
         } else {
           dot.style.background = 'var(--muted-foreground)';
           txt.textContent = state.isRecording ? 'Recording — tap pad or Space' : 'Ready — hold pad or Space';
@@ -1683,7 +1849,7 @@
                   <span class="text-[var(--muted-foreground)]">Pitch</span>
                   <span id="voice-freq-val-${i}" class="tabular">${Math.round(v.freq)} Hz</span>
                 </div>
-                <input type="range" min="90" max="1100" step="1" value="${Math.round(v.freq)}" data-voice-prop="freq" data-voice="${i}" ${v.enabled ? '' : 'disabled'} class="studio-slider" />
+                <input type="range" min="28" max="1100" step="1" value="${Math.round(v.freq)}" data-voice-prop="freq" data-voice="${i}" ${v.enabled ? '' : 'disabled'} class="studio-slider" />
               </label>
 
               <label class="space-y-1 block">
@@ -1770,6 +1936,8 @@
         bindVal('release', `${p.release} ms`, p.release);
         bindVal('modRate', `${p.modRate} Hz`, p.modRate);
         bindVal('modDepth', `${p.modDepth}%`, p.modDepth);
+        const rumblerVal = Math.max(0, Math.min(100, Number(p.rumbler) || 0));
+        bindVal('rumbler', `${rumblerVal}%`, rumblerVal);
 
         renderSirenModes();
         document.getElementById('space-select').value = p.space || 'city';
@@ -2099,8 +2267,8 @@
             } else {
               playPattern(state.patternId);
             }
-          } else if (!e.metaKey && !e.ctrlKey && !e.altKey && ['1','2','3','4','5','6','7','8','9','0','-','=','a','s','d','f'].includes(e.key.toLowerCase())) {
-            const keyMap = ['1','2','3','4','5','6','7','8','9','0','-','=','a','s','d','f'];
+          } else if (!e.metaKey && !e.ctrlKey && !e.altKey && ['1','2','3','4','5','6','7','8','9','0','-','=','a','s','d','f','z','x','c','v'].includes(e.key.toLowerCase())) {
+            const keyMap = ['1','2','3','4','5','6','7','8','9','0','-','=','a','s','d','f','z','x','c','v'];
             const idx = keyMap.indexOf(e.key.toLowerCase());
             if (FACTORY_PRESETS[idx]) {
               loadPreset(FACTORY_PRESETS[idx]);
@@ -2175,6 +2343,7 @@
           ['release', (v) => `${v} ms`],
           ['modRate', (v) => `${v} Hz`],
           ['modDepth', (v) => `${v}%`],
+          ['rumbler', (v) => `${v}%`],
         ];
         shapeBindings.forEach(([id, fmt]) => {
           document.getElementById(`ctrl-${id}`).addEventListener('input', (e) => {
@@ -2295,6 +2464,7 @@
             release: Math.floor(35 + Math.random() * 190),
             modRate: Math.random() > 0.68 ? Number((4 + Math.random() * 22).toFixed(1)) : 0,
             modDepth: Math.random() > 0.5 ? Math.floor(15 + Math.random() * 45) : 0,
+            rumbler: Math.random() > 0.72 ? Math.floor(60 + Math.random() * 40) : 0,
             aooga: false,
             sirenMode: Math.random() > 0.72 ? pick(['aooga', 'wail', 'yelp', 'hilo', 'chirp', 'phaser', 'qsiren', 'martin']) : 'none',
             space: pick(spaces),
@@ -2375,6 +2545,7 @@
               release: Math.max(20, Math.min(1400, Number(raw.release) || 60)),
               modRate: Math.max(0, Math.min(32, Number(raw.modRate) || 0)),
               modDepth: Math.max(0, Math.min(100, Number(raw.modDepth) || 0)),
+              rumbler: Math.max(0, Math.min(100, Number(raw.rumbler) || 0)),
               sirenMode: SIREN_MODES.some((m) => m.id === raw.sirenMode)
                 ? raw.sirenMode
                 : (raw.aooga ? 'aooga' : 'none'),
@@ -2384,7 +2555,7 @@
                 const v = raw.voices[i] || { enabled: false, freq: 440, wave: 'brass', detune: 0, level: 0.5 };
                 return {
                   enabled: !!v.enabled,
-                  freq: Math.max(90, Math.min(1100, Number(v.freq) || 440)),
+                  freq: Math.max(25, Math.min(1100, Number(v.freq) || 440)),
                   wave: WAVE_OPTIONS.some((w) => w.id === v.wave) ? v.wave : 'brass',
                   detune: Math.max(-30, Math.min(30, Number(v.detune) || 0)),
                   level: Math.max(0, Math.min(1, Number(v.level) ?? 0.8)),
